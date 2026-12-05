@@ -18,58 +18,15 @@
       </div>
     </div>
 
-    <form id="scanForm" class="control-bar" aria-label="Audit controls">
-      <div class="control-group control-url">
-        <label for="sitemapUrl">Sitemap URL</label>
-        <input
-          type="url"
-          id="sitemapUrl"
-          name="sitemapUrl"
-          value="https://www.therapcanada.ca/page-sitemap.xml"
-          placeholder="https://example.com/sitemap_index.xml"
-          required
-        />
-      </div>
-
-      <div class="control-group">
-        <label for="viewportMode">Viewport</label>
-        <select id="viewportMode" name="viewportMode">
-          <option value="desktop">Desktop (1280×800)</option>
-          <option value="mobile">Mobile (375×812)</option>
-          <option value="both" selected>Both (Desktop + Mobile)</option>
-        </select>
-      </div>
-
-      <div class="control-actions">
-        <button type="submit" id="startAuditBtn" class="btn btn-primary">
-          Start Full Audit
-        </button>
-        <button type="button" id="cancelAuditBtn" class="btn btn-danger hidden">
-          Cancel
-        </button>
-      </div>
-
-      <div class="control-group">
-        <label for="savedReportsSelect">Saved Reports</label>
-        <select id="savedReportsSelect" aria-label="Load saved report">
-          <option value="">-- Select a saved report --</option>
-        </select>
-      </div>
-
-      <div class="export-actions">
-        <button type="button" id="exportJsonBtn" class="btn btn-secondary" disabled>
-          Export JSON
-        </button>
-        <button type="button" id="exportCsvBtn" class="btn btn-secondary" disabled>
-          Export CSV
-        </button>
-      </div>
-    </form>
-
     <div id="progressContainer" class="progress-container hidden" aria-live="polite">
       <div class="progress-header">
         <span id="progressStatusText">Initializing audit...</span>
-        <span id="progressCountText">0 / 0</span>
+        <div style="display:flex;align-items:center;gap:0.65rem;">
+          <span id="progressCountText">0 / 0</span>
+          <button type="button" id="cancelAuditBtn" class="btn btn-danger btn-sm hidden">
+            Cancel
+          </button>
+        </div>
       </div>
       <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarTrack">
         <div class="progress-fill" id="progressBarFill"></div>
@@ -78,31 +35,104 @@
     </div>
 
     <nav class="view-tabs" aria-label="Dashboard views">
-      <button type="button" class="tab-btn active" data-view="summary" id="tabSummary">
+      <button type="button" class="tab-btn active" data-view="new-audit" id="tabNewAudit">
+        Start Full Audit
+      </button>
+      <button type="button" class="tab-btn" data-view="reports" id="tabReports">
+        Previous Reports (<span id="reportsCountBadge">0</span>)
+      </button>
+      <button type="button" class="tab-btn hidden" data-view="summary" id="tabSummary">
         View A: Executive Summary
       </button>
-      <button type="button" class="tab-btn" data-view="inspector" id="tabInspector">
-        View B: Page-by-Page Inspector (ARC Layout)
+      <button type="button" class="tab-btn hidden" data-view="inspector" id="tabInspector">
+        View B: Page-by-Page Inspector
       </button>
-      <div id="reportMetaBadge" class="report-meta-badge hidden"></div>
+
+      <div id="reportActionsGroup" class="report-actions-group hidden">
+        <div id="reportMetaBadge" class="report-meta-badge"></div>
+        <button type="button" id="exportJsonBtn" class="btn btn-secondary btn-sm" disabled>
+          Export JSON
+        </button>
+        <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-sm" disabled>
+          Export CSV
+        </button>
+      </div>
     </nav>
   </header>
 
   <main class="main-content">
-    <div id="emptyState" class="empty-state">
-      <div class="empty-card">
-        <h2>Ready for Multi-Engine Audit</h2>
-        <p>
-          Enter a sitemap URL above and click <strong>Start Full Audit</strong>, or select a saved scan from
-          <strong>Saved Reports</strong>.
+    <!-- TAB 1: START FULL AUDIT -->
+    <section id="viewNewAudit" class="view-section" aria-label="Start Full Audit">
+      <div class="panel audit-setup-card">
+        <h2>Start Full Accessibility Audit</h2>
+        <p class="panel-desc" style="margin-bottom:1.1rem;">
+          Audits run in the background — you can switch to <strong>Previous Reports</strong> or inspect an earlier report anytime without interrupting the scan.
         </p>
-        <ul class="feature-list">
+
+        <form id="scanForm" class="control-bar" aria-label="Audit controls">
+          <div class="control-group control-url">
+            <label for="sitemapUrl">Sitemap URL</label>
+            <input
+              type="url"
+              id="sitemapUrl"
+              name="sitemapUrl"
+              value="https://www.therapcanada.ca/page-sitemap.xml"
+              placeholder="https://example.com/sitemap_index.xml"
+              required
+            />
+          </div>
+
+          <div class="control-group">
+            <label for="viewportMode">Viewport</label>
+            <select id="viewportMode" name="viewportMode">
+              <option value="desktop">Desktop (1280×800)</option>
+              <option value="mobile">Mobile (375×812)</option>
+              <option value="both" selected>Both (Desktop + Mobile)</option>
+            </select>
+          </div>
+
+          <div class="control-actions">
+            <button type="submit" id="startAuditBtn" class="btn btn-primary">
+              Start Full Audit
+            </button>
+          </div>
+        </form>
+
+        <ul class="feature-list" style="margin-top:1.25rem;">
           <li><strong>Layer A (axe-core):</strong> WCAG 2.0 / 2.1 / 2.2 Levels A, AA &amp; AAA + Best Practices</li>
           <li><strong>Layer B (HTML_CodeSniffer):</strong> Stricter WCAG2AAA (A, AA, AAA) structural errors &amp; warnings</li>
           <li><strong>Layer C (Structural &amp; Keyboard):</strong> Headings tree, Landmarks, Target Size (24px AA / 44px AAA), Reflow, Forms, CSS focus &amp; Tab-key walkthrough</li>
         </ul>
       </div>
-    </div>
+    </section>
+
+    <!-- TAB 2: PREVIOUS REPORTS -->
+    <section id="viewReports" class="view-section hidden" aria-label="Previous Reports">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Previous Audit Reports</h2>
+            <p class="panel-desc">Select any saved report to inspect its Executive Summary (View A) and Page-by-Page Inspector (View B)</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Site</th>
+                <th>Completed</th>
+                <th>Viewport</th>
+                <th>Pages</th>
+                <th>Health Score</th>
+                <th>Errors</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="savedReportsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
     <!-- VIEW A: EXECUTIVE SUMMARY -->
     <section id="viewSummary" class="view-section hidden" aria-label="Executive Summary">

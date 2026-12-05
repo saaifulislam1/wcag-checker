@@ -15,7 +15,7 @@ const state = {
   currentReport: null,
   currentScanId: null,
   eventSource: null,
-  activeView: 'summary',
+  activeView: 'new-audit',
   selectedPageIndex: 0,
   filterClassification: 'all',
   selectedLevels: new Set(ALL_WCAG_LEVELS),
@@ -35,7 +35,6 @@ const el = {
   viewportMode: document.getElementById('viewportMode'),
   startAuditBtn: document.getElementById('startAuditBtn'),
   cancelAuditBtn: document.getElementById('cancelAuditBtn'),
-  savedReportsSelect: document.getElementById('savedReportsSelect'),
   exportJsonBtn: document.getElementById('exportJsonBtn'),
   exportCsvBtn: document.getElementById('exportCsvBtn'),
 
@@ -46,10 +45,16 @@ const el = {
   progressBarFill: document.getElementById('progressBarFill'),
   progressUrlText: document.getElementById('progressUrlText'),
 
+  tabNewAudit: document.getElementById('tabNewAudit'),
+  tabReports: document.getElementById('tabReports'),
+  reportsCountBadge: document.getElementById('reportsCountBadge'),
   tabSummary: document.getElementById('tabSummary'),
   tabInspector: document.getElementById('tabInspector'),
+  reportActionsGroup: document.getElementById('reportActionsGroup'),
   reportMetaBadge: document.getElementById('reportMetaBadge'),
-  emptyState: document.getElementById('emptyState'),
+  viewNewAudit: document.getElementById('viewNewAudit'),
+  viewReports: document.getElementById('viewReports'),
+  savedReportsTableBody: document.getElementById('savedReportsTableBody'),
   viewSummary: document.getElementById('viewSummary'),
   viewInspector: document.getElementById('viewInspector'),
 
@@ -166,18 +171,18 @@ function sortIssuesErrorsFirst(issues) {
 }
 
 function switchView(viewName) {
+  if ((viewName === 'summary' || viewName === 'inspector') && !state.currentReport) {
+    viewName = 'reports';
+  }
   state.activeView = viewName;
+
+  el.tabNewAudit.classList.toggle('active', viewName === 'new-audit');
+  el.tabReports.classList.toggle('active', viewName === 'reports');
   el.tabSummary.classList.toggle('active', viewName === 'summary');
   el.tabInspector.classList.toggle('active', viewName === 'inspector');
 
-  if (!state.currentReport) {
-    el.emptyState.classList.remove('hidden');
-    el.viewSummary.classList.add('hidden');
-    el.viewInspector.classList.add('hidden');
-    return;
-  }
-
-  el.emptyState.classList.add('hidden');
+  el.viewNewAudit.classList.toggle('hidden', viewName !== 'new-audit');
+  el.viewReports.classList.toggle('hidden', viewName !== 'reports');
   el.viewSummary.classList.toggle('hidden', viewName !== 'summary');
   el.viewInspector.classList.toggle('hidden', viewName !== 'inspector');
 }
@@ -189,43 +194,59 @@ function setScanningUI(isScanning) {
   el.progressContainer.classList.toggle('hidden', !isScanning);
 }
 
-async function fetchSavedReports(autoSelectLatest = false) {
+async function fetchSavedReports() {
   try {
     const res = await fetch('/api/reports');
     const data = await res.json();
     const reports = data.reports || [];
 
-    el.savedReportsSelect.innerHTML = '<option value="">-- Select a saved report --</option>';
-    for (const rep of reports) {
-      const siteLabel =
-        rep.siteName ||
-        (() => {
-          try {
-            return new URL(rep.sitemapUrl).hostname.replace(/^www\./i, '');
-          } catch {
-            return '';
-          }
-        })();
-      const dateStr = rep.completedAt ? new Date(rep.completedAt).toLocaleString() : rep.scanId;
-      const pagesCount = rep.summary?.totalPages ?? 0;
-      const score = rep.summary?.healthScore ?? '--';
-      const opt = document.createElement('option');
-      opt.value = rep.scanId;
-      opt.textContent = `${siteLabel ? `${siteLabel} • ` : ''}${dateStr} • ${pagesCount} pages • ${score}% (${rep.viewportMode || 'desktop'})`;
-      el.savedReportsSelect.appendChild(opt);
+    el.reportsCountBadge.textContent = String(reports.length);
+
+    if (reports.length === 0) {
+      el.savedReportsTableBody.innerHTML = '<tr><td colspan="7">No saved reports yet. Start a new audit to generate one.</td></tr>';
+      return;
     }
 
-    if (autoSelectLatest && reports.length > 0 && !state.currentReport) {
-      await loadReport(reports[0].scanId);
-    } else if (state.currentReport?.scanId) {
-      el.savedReportsSelect.value = state.currentReport.scanId;
-    }
+    el.savedReportsTableBody.innerHTML = reports
+      .map((rep) => {
+        const siteLabel =
+          rep.siteName ||
+          (() => {
+            try {
+              return new URL(rep.sitemapUrl).hostname.replace(/^www\./i, '');
+            } catch {
+              return rep.scanId;
+            }
+          })();
+        const dateStr = rep.completedAt ? new Date(rep.completedAt).toLocaleString() : rep.scanId;
+        const pagesCount = rep.summary?.totalPages ?? 0;
+        const score = rep.summary?.healthScore ?? '--';
+        const errors = rep.summary?.totalErrors ?? 0;
+        const isLoaded = state.currentReport?.scanId === rep.scanId;
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(siteLabel)}</strong></td>
+            <td>${escapeHtml(dateStr)}</td>
+            <td>${escapeHtml(rep.viewportMode || 'desktop')}</td>
+            <td>${pagesCount}</td>
+            <td>${score}%</td>
+            <td><span class="badge ${errors > 0 ? 'cls-error' : 'cls-clean'}">${errors}</span></td>
+            <td>
+              <button type="button" class="btn ${isLoaded ? 'btn-secondary' : 'btn-primary'} btn-sm open-report-btn" data-scan-id="${escapeHtml(rep.scanId)}">
+                ${isLoaded ? 'Viewing' : 'Open Report'}
+              </button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
   } catch (err) {
     console.error('Failed to load saved reports:', err);
   }
 }
 
-async function loadReport(scanId) {
+async function loadReport(scanId, targetView = 'summary') {
   if (!scanId) return;
   try {
     const res = await fetch(`/api/reports/${encodeURIComponent(scanId)}`);
@@ -237,11 +258,16 @@ async function loadReport(scanId) {
     state.selectedLevels = new Set(ALL_WCAG_LEVELS);
     state.filterTopic = 'all';
     state.includeColorContrast = true;
-    el.savedReportsSelect.value = scanId;
+
+    el.tabSummary.classList.remove('hidden');
+    el.tabInspector.classList.remove('hidden');
+    el.reportActionsGroup.classList.remove('hidden');
     el.exportJsonBtn.disabled = false;
     el.exportCsvBtn.disabled = false;
 
+    state.activeView = targetView;
     renderReport();
+    fetchSavedReports();
   } catch (err) {
     showToast(`Failed to load report: ${err.message}`);
   }
@@ -251,9 +277,17 @@ function renderReport() {
   const report = state.currentReport;
   if (!report) return;
 
+  const siteLabel =
+    report.siteName ||
+    (() => {
+      try {
+        return new URL(report.sitemapUrl).hostname.replace(/^www\./i, '');
+      } catch {
+        return '';
+      }
+    })();
   const completedStr = report.completedAt ? new Date(report.completedAt).toLocaleString() : '';
-  el.reportMetaBadge.textContent = `${report.viewportMode?.toUpperCase() || 'DESKTOP'} • ${completedStr}`;
-  el.reportMetaBadge.classList.remove('hidden');
+  el.reportMetaBadge.textContent = `${siteLabel ? `${siteLabel} • ` : ''}${report.viewportMode?.toUpperCase() || 'BOTH'} • ${completedStr}`;
 
   renderExecutiveSummary(report);
   renderInspectorSidebar();
@@ -847,13 +881,13 @@ function attachScanStream(scanId) {
     es.close();
     state.eventSource = null;
     setScanningUI(false);
-    await fetchSavedReports(false);
+    await fetchSavedReports();
 
-    if (!state.currentReport) {
+    if (!state.currentReport && state.activeView === 'new-audit') {
       showToast(payload.message || 'Audit complete!');
-      await loadReport(payload.scanId);
+      await loadReport(payload.scanId, 'summary');
     } else {
-      showToast('Background audit complete! Select it from Saved Reports.');
+      showToast('Background audit complete! Open it from Previous Reports.');
     }
   });
 
@@ -925,8 +959,10 @@ el.cancelAuditBtn.addEventListener('click', async () => {
   }
 });
 
-el.savedReportsSelect.addEventListener('change', (e) => {
-  if (e.target.value) loadReport(e.target.value);
+el.savedReportsTableBody.addEventListener('click', (e) => {
+  const btn = e.target.closest('.open-report-btn');
+  if (!btn) return;
+  loadReport(btn.dataset.scanId, 'summary');
 });
 
 el.exportJsonBtn.addEventListener('click', () => {
@@ -940,6 +976,11 @@ el.exportJsonBtn.addEventListener('click', () => {
 
 el.exportCsvBtn.addEventListener('click', exportCsv);
 
+el.tabNewAudit.addEventListener('click', () => switchView('new-audit'));
+el.tabReports.addEventListener('click', () => {
+  fetchSavedReports();
+  switchView('reports');
+});
 el.tabSummary.addEventListener('click', () => switchView('summary'));
 el.tabInspector.addEventListener('click', () => switchView('inspector'));
 
@@ -1098,5 +1139,6 @@ el.inspectorIssuesList.addEventListener('click', (e) => {
 });
 
 // Initialize on load
-fetchSavedReports(true);
+switchView('new-audit');
+fetchSavedReports();
 reconnectActiveScan();

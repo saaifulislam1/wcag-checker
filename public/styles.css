@@ -256,13 +256,30 @@ body {
 }
 
 .report-meta-badge {
-  margin-left: auto;
   font-size: 0.8rem;
   color: var(--text-muted);
   background: var(--surface-alt);
   border: 1px solid var(--border);
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
+}
+
+.report-actions-group {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.25rem;
+}
+
+.audit-setup-card {
+  max-width: 960px;
+}
+
+.audit-setup-card h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.2rem;
 }
 
 .main-content {
