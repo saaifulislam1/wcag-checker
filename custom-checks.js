@@ -54,11 +54,36 @@ export async function runCustomChecks(page) {
       return el.getClientRects().length > 0;
     }
 
+    function isExposedToAT(el) {
+      let curr = el;
+      while (curr && curr.nodeType === 1) {
+        if (curr.hasAttribute('hidden') || curr.getAttribute('aria-hidden') === 'true') {
+          return false;
+        }
+        const style = window.getComputedStyle(curr);
+        if (style.display === 'none' || style.visibility === 'hidden') {
+          return false;
+        }
+        if (curr === document.body) break;
+        curr = curr.parentElement;
+      }
+      return true;
+    }
+
+    function inferWcagLevel(wcagCriterion = '', classification = 'Error') {
+      if (/\(AAA\)/i.test(wcagCriterion)) return 'AAA';
+      if (/\(AA\)/i.test(wcagCriterion)) return 'AA';
+      if (/\(A\)/i.test(wcagCriterion)) return 'A';
+      if (classification === 'Best Practice') return 'Best Practice';
+      return 'AA';
+    }
+
     function addIssue({
       ruleId,
       classification,
       topic,
       wcagCriterion,
+      wcagLevel,
       title,
       description,
       fixGuidance,
@@ -70,6 +95,7 @@ export async function runCustomChecks(page) {
         classification,
         topic,
         wcagCriterion,
+        wcagLevel: wcagLevel || inferWcagLevel(wcagCriterion, classification),
         impact:
           classification === 'Error'
             ? 'serious'
@@ -142,7 +168,7 @@ export async function runCustomChecks(page) {
     if (h1Count === 0) {
       addIssue({
         ruleId: 'arc-missing-h1',
-        classification: 'Error',
+        classification: 'Alert',
         topic: 'Headings & Landmarks',
         wcagCriterion: '1.3.1 Info and Relationships (A)',
         title: 'Page is missing an <h1> heading',
@@ -265,6 +291,7 @@ export async function runCustomChecks(page) {
     // 3. Images & Media
     const filenameAltRegex = /\.(jpe?g|png|gif|webp|svg|bmp|avif)$|^(img_|dsc_|image|photo|picture|untitled|screenshot)/i;
     for (const img of Array.from(document.querySelectorAll('img'))) {
+      if (!isExposedToAT(img)) continue;
       const hasAltAttr = img.hasAttribute('alt');
       const alt = (img.getAttribute('alt') || '').trim();
       const role = img.getAttribute('role');
@@ -332,10 +359,12 @@ export async function runCustomChecks(page) {
     ]);
 
     for (const link of Array.from(document.querySelectorAll('a[href]'))) {
+      if (!isExposedToAT(link)) continue;
       const text = (link.innerText || link.textContent || '').replace(/\s+/g, ' ').trim();
       const ariaLabel = (link.getAttribute('aria-label') || '').trim();
+      const titleAttr = (link.getAttribute('title') || '').trim();
       const hasImgAlt = Array.from(link.querySelectorAll('img[alt]')).some((i) => i.getAttribute('alt').trim().length > 0);
-      const accessibleText = ariaLabel || text;
+      const accessibleText = ariaLabel || text || titleAttr;
 
       if (!accessibleText && !hasImgAlt && !link.getAttribute('aria-labelledby')) {
         addIssue({
@@ -368,7 +397,8 @@ export async function runCustomChecks(page) {
             ruleId: 'arc-new-window-warning',
             classification: 'Best Practice',
             topic: 'Links & Buttons',
-            wcagCriterion: '3.2.5 Change on Request (AAA / Best Practice)',
+            wcagCriterion: '3.2.5 Change on Request (AAA)',
+            wcagLevel: 'AAA',
             title: 'Link opens in new tab without screen-reader warning',
             description: 'Link has target="_blank" without notifying users that it opens in a new window or tab.',
             fixGuidance: 'Include "(opens in new tab)" in visible text, sr-only text, or aria-label.',
@@ -379,6 +409,7 @@ export async function runCustomChecks(page) {
     }
 
     for (const btn of Array.from(document.querySelectorAll('button, [role="button"]'))) {
+      if (!isExposedToAT(btn)) continue;
       const text = (btn.innerText || btn.textContent || '').replace(/\s+/g, ' ').trim();
       const ariaLabel = (btn.getAttribute('aria-label') || '').trim();
       const hasImgAlt = Array.from(btn.querySelectorAll('img[alt]')).some((i) => i.getAttribute('alt').trim().length > 0);
@@ -406,17 +437,34 @@ export async function runCustomChecks(page) {
     ];
 
     for (const input of Array.from(document.querySelectorAll('input, select, textarea'))) {
+      if (!isExposedToAT(input)) continue;
       const type = (input.getAttribute('type') || 'text').toLowerCase();
       if (['hidden', 'submit', 'button', 'reset', 'image'].includes(type)) continue;
 
       const id = input.id;
-      const hasForLabel = id ? Boolean(document.querySelector(`label[for="${CSS.escape(id)}"]`)) : false;
-      const hasWrappingLabel = Boolean(input.closest('label'));
+      const forLabelEl = id ? document.querySelector(`label[for="${CSS.escape(id)}"]`) : null;
+      const wrappingLabelEl = input.closest('label');
+      const labelEl = forLabelEl || wrappingLabelEl;
+      const labelVisibleToAT = labelEl ? isExposedToAT(labelEl) : false;
+
+      const hasForLabel = Boolean(forLabelEl) && labelVisibleToAT;
+      const hasWrappingLabel = Boolean(wrappingLabelEl) && labelVisibleToAT;
       const hasAriaLabel = Boolean(input.getAttribute('aria-label') || input.getAttribute('aria-labelledby'));
       const hasTitle = Boolean(input.getAttribute('title'));
       const placeholder = (input.getAttribute('placeholder') || '').trim();
 
-      if (!hasForLabel && !hasWrappingLabel && !hasAriaLabel && !hasTitle) {
+      if (labelEl && !labelVisibleToAT && !hasAriaLabel) {
+        addIssue({
+          ruleId: 'arc-hidden-label-for-input',
+          classification: 'Error',
+          topic: 'Forms & Inputs',
+          wcagCriterion: '1.3.1 Info and Relationships (A) / 4.1.2 (A)',
+          title: 'Form control <label> is hidden with display:none or visibility:hidden',
+          description: 'The form control uses a <label> element, but the <label> is hidden from assistive technologies.',
+          fixGuidance: 'Use visually-hidden (.sr-only) CSS instead of display:none/visibility:hidden, or add aria-label.',
+          el: input,
+        });
+      } else if (!hasForLabel && !hasWrappingLabel && !hasAriaLabel && !hasTitle) {
         addIssue({
           ruleId: 'arc-input-missing-label',
           classification: 'Error',
@@ -427,6 +475,23 @@ export async function runCustomChecks(page) {
           fixGuidance: 'Associate a <label for="..."> with the input id, or add an explicit aria-label.',
           el: input,
         });
+      }
+
+      if (labelEl) {
+        const labelText = (labelEl.textContent || '').trim();
+        const isDeclaredRequired = input.hasAttribute('required') || input.getAttribute('aria-required') === 'true';
+        if (/\*/.test(labelText) && !isDeclaredRequired) {
+          addIssue({
+            ruleId: 'arc-visual-required-missing-attr',
+            classification: 'Error',
+            topic: 'Forms & Inputs',
+            wcagCriterion: '1.3.1 Info and Relationships (A) / 3.3.2 (A)',
+            title: 'Label indicates required (*) but control lacks required / aria-required',
+            description: 'The <label> contains a * character, but the form control does not programmatically declare required or aria-required="true".',
+            fixGuidance: 'Add required or aria-required="true" to the form control.',
+            el: input,
+          });
+        }
       }
 
       if (placeholder && !hasForLabel && !hasWrappingLabel && !hasAriaLabel) {
@@ -515,6 +580,191 @@ export async function runCustomChecks(page) {
       });
     }
 
+    // 6b. Bypass Blocks / Skip Link (WCAG 2.4.1 Level A)
+    if (hasNav) {
+      const firstLinks = Array.from(document.querySelectorAll('a[href^="#"]')).slice(0, 6);
+      const hasSkipLink = firstLinks.some((a) => {
+        const txt = (a.innerText || a.textContent || a.getAttribute('aria-label') || '').toLowerCase();
+        const href = (a.getAttribute('href') || '').toLowerCase();
+        return /skip|jump|main|content/.test(txt) || href === '#main' || href === '#content' || href === '#main-content';
+      });
+      if (!hasSkipLink) {
+        addIssue({
+          ruleId: 'arc-missing-skip-link',
+          classification: 'Alert',
+          topic: 'Headings & Landmarks',
+          wcagCriterion: '2.4.1 Bypass Blocks (A)',
+          title: 'No "Skip to main content" link detected',
+          description: 'Page has navigation regions but no skip link was found near the top of the document.',
+          fixGuidance: 'Add a <a href="#main" class="skip-link">Skip to main content</a> as the first focusable element.',
+          el: document.body,
+        });
+      }
+    }
+
+    // 6c. Clickable Non-Semantic Elements (WCAG 2.1.1 / 4.1.2 Level A)
+    for (const clickable of Array.from(document.querySelectorAll('div[onclick], span[onclick], li[onclick], p[onclick], img[onclick]'))) {
+      if (!isExposedToAT(clickable)) continue;
+      const hasRole = clickable.hasAttribute('role');
+      const hasTabindex = clickable.hasAttribute('tabindex');
+      if (!hasRole || !hasTabindex) {
+        addIssue({
+          ruleId: 'arc-clickable-non-semantic',
+          classification: 'Error',
+          topic: 'Keyboard & Focus',
+          wcagCriterion: '2.1.1 Keyboard (A)',
+          title: `Clickable <${clickable.tagName.toLowerCase()}> is not keyboard accessible`,
+          description: 'Non-interactive element has an onclick handler without a semantic role or tabindex.',
+          fixGuidance: 'Use a native <button type="button"> or <a href>, or add role="button" tabindex="0" and keyboard handlers.',
+          el: clickable,
+        });
+      }
+    }
+
+    // 6c-2. Prohibited aria-labelledby / aria-label on generic role (WCAG 4.1.2 Level A)
+    for (const genericEl of Array.from(document.querySelectorAll('div[aria-labelledby], span[aria-labelledby], div[aria-label], span[aria-label]'))) {
+      if (!isExposedToAT(genericEl)) continue;
+      if (genericEl.hasAttribute('role')) continue;
+      const attr = genericEl.hasAttribute('aria-labelledby') ? 'aria-labelledby' : 'aria-label';
+      addIssue({
+        ruleId: 'arc-aria-label-on-generic',
+        classification: 'Error',
+        topic: 'ARIA & Semantics',
+        wcagCriterion: '4.1.2 Name, Role, Value (A)',
+        title: `The ${attr} attribute is not allowed on the generic role`,
+        description: `A <${genericEl.tagName.toLowerCase()}> without a semantic role has ${attr}, which is prohibited on generic elements in ARIA 1.2.`,
+        fixGuidance: `Add an appropriate ARIA role (e.g. role="region", role="group", role="button") or remove ${attr}.`,
+        el: genericEl,
+      });
+    }
+
+    // 6d. Data Tables without Headers (WCAG 1.3.1 Level A)
+    for (const table of Array.from(document.querySelectorAll('table'))) {
+      const role = table.getAttribute('role');
+      if (role === 'presentation' || role === 'none') continue;
+      const rows = table.querySelectorAll('tr');
+      const ths = table.querySelectorAll('th');
+      if (rows.length > 1 && ths.length === 0 && isVisible(table)) {
+        addIssue({
+          ruleId: 'arc-table-missing-headers',
+          classification: 'Error',
+          topic: 'ARIA & Semantics',
+          wcagCriterion: '1.3.1 Info and Relationships (A)',
+          title: 'Data table missing <th> header cells',
+          description: 'A visible <table> with multiple rows has no <th> elements to identify column or row headers.',
+          fixGuidance: 'Use <th scope="col"> or <th scope="row"> for header cells, or role="presentation" for layout tables.',
+          el: table,
+        });
+      }
+    }
+
+    // 6e. Viewport Meta Disabling Zoom (WCAG 1.4.4 Level AA)
+    const viewportMeta = document.querySelector('meta[name="viewport"]');
+    if (viewportMeta) {
+      const content = (viewportMeta.getAttribute('content') || '').toLowerCase();
+      if (/user-scalable\s*=\s*(no|0)/i.test(content) || /maximum-scale\s*=\s*1(\.0+)?(\s|,|$)/i.test(content)) {
+        addIssue({
+          ruleId: 'arc-viewport-zoom-disabled',
+          classification: 'Error',
+          topic: 'Document & Meta',
+          wcagCriterion: '1.4.4 Resize Text (AA)',
+          title: 'Viewport meta tag prevents pinch-to-zoom',
+          description: `Viewport meta contains "${content}", blocking users from zooming to 200%.`,
+          fixGuidance: 'Remove user-scalable=no and maximum-scale=1 from the <meta name="viewport"> tag.',
+          el: viewportMeta,
+        });
+      }
+    }
+
+    // 6f. Horizontal Overflow / Reflow (WCAG 1.4.10 Level AA)
+    if (document.documentElement.scrollWidth > window.innerWidth + 4) {
+      addIssue({
+        ruleId: 'arc-horizontal-overflow',
+        classification: 'Error',
+        topic: 'Document & Meta',
+        wcagCriterion: '1.4.10 Reflow (AA)',
+        title: `Horizontal scrolling detected (${document.documentElement.scrollWidth}px > ${window.innerWidth}px)`,
+        description: 'Page content overflows the viewport width horizontally, causing 2D scrolling.',
+        fixGuidance: 'Fix overflowing elements with responsive CSS (max-width: 100%, flex-wrap, overflow-wrap).',
+        el: document.documentElement,
+      });
+    }
+
+    // 6g. Target Size Minimum (WCAG 2.5.8 Level AA: 24x24) & Enhanced (WCAG 2.5.5 Level AAA: 44x44)
+    let smallTargetAACount = 0;
+    let smallTargetAAACount = 0;
+    const interactiveTargets = Array.from(
+      document.querySelectorAll('button, [role="button"], input:not([type="hidden"]), select')
+    );
+    for (const target of interactiveTargets) {
+      if (!isVisible(target)) continue;
+      const rect = target.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      if ((rect.width < 24 || rect.height < 24) && smallTargetAACount < 15) {
+        smallTargetAACount += 1;
+        addIssue({
+          ruleId: 'arc-target-size-aa',
+          classification: 'Error',
+          topic: 'Links & Buttons',
+          wcagCriterion: '2.5.8 Target Size (Minimum) (AA)',
+          title: `Interactive target smaller than 24×24px (${Math.round(rect.width)}×${Math.round(rect.height)}px)`,
+          description: 'Control size is below the WCAG 2.2 Level AA minimum target size of 24×24 CSS pixels.',
+          fixGuidance: 'Increase padding or min-width/min-height to at least 24×24px (44×44px recommended for AAA).',
+          el: target,
+        });
+      } else if ((rect.width < 44 || rect.height < 44) && smallTargetAAACount < 10) {
+        smallTargetAAACount += 1;
+        addIssue({
+          ruleId: 'arc-target-size-aaa',
+          classification: 'Best Practice',
+          topic: 'Links & Buttons',
+          wcagCriterion: '2.5.5 Target Size (Enhanced) (AAA)',
+          title: `Interactive target smaller than 44×44px (${Math.round(rect.width)}×${Math.round(rect.height)}px)`,
+          description: 'Control meets AA (24px) but is below the WCAG 2.2 Level AAA enhanced target size of 44×44 CSS pixels.',
+          fixGuidance: 'Increase touch/click target size or padding to at least 44×44px for Level AAA conformance.',
+          el: target,
+        });
+      }
+    }
+
+    // 6h. Visual Presentation (WCAG 1.4.8 Level AAA): Justified text & tight line-height
+    let justifiedCount = 0;
+    let tightLineHeightCount = 0;
+    for (const p of Array.from(document.querySelectorAll('p'))) {
+      if (!isVisible(p)) continue;
+      const txt = (p.innerText || '').trim();
+      if (txt.length < 80) continue;
+      const style = window.getComputedStyle(p);
+      if (style.textAlign === 'justify' && justifiedCount < 5) {
+        justifiedCount += 1;
+        addIssue({
+          ruleId: 'arc-justified-text-aaa',
+          classification: 'Alert',
+          topic: 'Document & Meta',
+          wcagCriterion: '1.4.8 Visual Presentation (AAA)',
+          title: 'Justified paragraph text detected (AAA)',
+          description: 'Full-justified text creates uneven word spacing ("rivers of white") that impairs readability.',
+          fixGuidance: 'Use left-aligned (text-align: left) text instead of text-align: justify.',
+          el: p,
+        });
+      }
+      const fontSize = parseFloat(style.fontSize);
+      const lineHeight = parseFloat(style.lineHeight);
+      if (!Number.isNaN(fontSize) && !Number.isNaN(lineHeight) && fontSize > 0 && lineHeight < fontSize * 1.45 && tightLineHeightCount < 5) {
+        tightLineHeightCount += 1;
+        addIssue({
+          ruleId: 'arc-tight-line-height-aaa',
+          classification: 'Best Practice',
+          topic: 'Document & Meta',
+          wcagCriterion: '1.4.8 Visual Presentation (AAA)',
+          title: `Paragraph line-height below 1.5× (${(lineHeight / fontSize).toFixed(2)}×)`,
+          description: `Computed line-height is ${Math.round(lineHeight)}px for ${Math.round(fontSize)}px text; WCAG AAA recommends at least 1.5×.`,
+          fixGuidance: 'Set line-height: 1.5 or greater on body copy paragraphs.',
+          el: p,
+        });
+      }
+    }
+
     return {
       issues,
       headingTree,
@@ -564,6 +814,7 @@ export async function runCustomChecks(page) {
           classification: 'Error',
           topic: 'Keyboard & Focus',
           wcagCriterion: '2.1.2 No Keyboard Trap (A)',
+          wcagLevel: 'A',
           impact: 'critical',
           title: 'Potential keyboard focus trap detected during Tab walkthrough',
           description: `Focus remained stuck on "${activeInfo.selector}" across consecutive Tab key presses.`,
@@ -582,6 +833,7 @@ export async function runCustomChecks(page) {
           classification: 'Alert',
           topic: 'Keyboard & Focus',
           wcagCriterion: '2.4.7 Focus Visible (AA)',
+          wcagLevel: 'AA',
           impact: 'serious',
           title: 'Interactive element lacks visible focus indicator on Tab',
           description: `Element "${activeInfo.selector}" received keyboard focus without a visible outline or box-shadow.`,

@@ -97,9 +97,9 @@
           <strong>Saved Reports</strong>.
         </p>
         <ul class="feature-list">
-          <li><strong>Layer A (axe-core):</strong> WCAG 2.0 / 2.1 / 2.2 A &amp; AA + Best Practices</li>
-          <li><strong>Layer B (HTML_CodeSniffer):</strong> Stricter WCAG2AA structural errors &amp; warnings</li>
-          <li><strong>Layer C (Structural &amp; Keyboard):</strong> Headings tree, Landmarks, Filename alts, Forms, CSS focus &amp; Tab-key walkthrough</li>
+          <li><strong>Layer A (axe-core):</strong> WCAG 2.0 / 2.1 / 2.2 Levels A, AA &amp; AAA + Best Practices</li>
+          <li><strong>Layer B (HTML_CodeSniffer):</strong> Stricter WCAG2AAA (A, AA, AAA) structural errors &amp; warnings</li>
+          <li><strong>Layer C (Structural &amp; Keyboard):</strong> Headings tree, Landmarks, Target Size (24px AA / 44px AAA), Reflow, Forms, CSS focus &amp; Tab-key walkthrough</li>
         </ul>
       </div>
     </div>
@@ -245,10 +245,12 @@
         <div class="inspector-main">
           <div id="inspectorPageHeader" class="panel inspector-header"></div>
 
-          <!-- Visual DOM Outline Drawer -->
-          <details class="panel outline-drawer" open>
+          <div id="inspectorIssuesList" class="rules-list"></div>
+
+          <!-- Other Page Details: Visual DOM Outline Drawer (collapsed by default so Errors appear first) -->
+          <details class="panel outline-drawer">
             <summary class="outline-summary">
-              <span>Visual DOM Outline Drawer (Heading Tree H1–H6 &amp; ARIA Landmark Map)</span>
+              <span>Other Details: Visual DOM Outline (Heading Tree H1–H6 &amp; ARIA Landmark Map)</span>
               <span class="outline-counts" id="outlineSummaryCounts"></span>
             </summary>
             <div class="outline-grid">
@@ -262,25 +264,6 @@
               </div>
             </div>
           </details>
-
-          <!-- Classification & Topic Filter Bar -->
-          <div class="panel filter-bar-panel">
-            <div class="filter-row">
-              <span class="filter-group-label">Classification:</span>
-              <div class="filter-pills" id="classificationFilterPills" role="group" aria-label="Filter by classification">
-                <button type="button" class="pill-btn active" data-class="all">All (<span id="pillClassAll">0</span>)</button>
-                <button type="button" class="pill-btn" data-class="Error">Errors (<span id="pillClassError">0</span>)</button>
-                <button type="button" class="pill-btn" data-class="Alert">Alerts (<span id="pillClassAlert">0</span>)</button>
-                <button type="button" class="pill-btn" data-class="Best Practice">Best Practices (<span id="pillClassBP">0</span>)</button>
-              </div>
-            </div>
-            <div class="filter-row">
-              <span class="filter-group-label">ARC Topic:</span>
-              <div class="filter-pills" id="topicFilterPills" role="group" aria-label="Filter by ARC topic"></div>
-            </div>
-          </div>
-
-          <div id="inspectorIssuesList" class="rules-list"></div>
         </div>
       </div>
     </section>

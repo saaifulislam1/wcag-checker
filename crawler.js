@@ -14,11 +14,42 @@ export const DEFAULT_SITEMAP_URL = 'https://www.therapcanada.ca/sitemap_index.xm
 export const WCAG_TAGS = [
   'wcag2a',
   'wcag2aa',
+  'wcag2aaa',
   'wcag21a',
   'wcag21aa',
   'wcag22aa',
   'best-practice',
 ];
+
+const WCAG_LEVEL_MAP = {
+  '1.1.1': 'A', '1.2.1': 'A', '1.2.2': 'A', '1.2.3': 'A', '1.3.1': 'A', '1.3.2': 'A', '1.3.3': 'A',
+  '1.4.1': 'A', '1.4.2': 'A', '2.1.1': 'A', '2.1.2': 'A', '2.1.4': 'A', '2.2.1': 'A', '2.2.2': 'A',
+  '2.3.1': 'A', '2.4.1': 'A', '2.4.2': 'A', '2.4.3': 'A', '2.4.4': 'A', '2.5.1': 'A', '2.5.2': 'A',
+  '2.5.3': 'A', '2.5.4': 'A', '3.1.1': 'A', '3.2.1': 'A', '3.2.2': 'A', '3.2.6': 'A', '3.3.1': 'A',
+  '3.3.2': 'A', '3.3.7': 'A', '4.1.1': 'A', '4.1.2': 'A',
+  '1.2.4': 'AA', '1.2.5': 'AA', '1.3.4': 'AA', '1.3.5': 'AA', '1.4.3': 'AA', '1.4.4': 'AA',
+  '1.4.5': 'AA', '1.4.10': 'AA', '1.4.11': 'AA', '1.4.12': 'AA', '1.4.13': 'AA', '2.4.5': 'AA',
+  '2.4.6': 'AA', '2.4.7': 'AA', '2.4.11': 'AA', '2.5.7': 'AA', '2.5.8': 'AA', '3.1.2': 'AA',
+  '3.2.3': 'AA', '3.2.4': 'AA', '3.3.3': 'AA', '3.3.4': 'AA', '3.3.8': 'AA', '4.1.3': 'AA',
+  '1.2.6': 'AAA', '1.2.7': 'AAA', '1.2.8': 'AAA', '1.2.9': 'AAA', '1.3.6': 'AAA', '1.4.6': 'AAA',
+  '1.4.7': 'AAA', '1.4.8': 'AAA', '1.4.9': 'AAA', '2.1.3': 'AAA', '2.2.3': 'AAA', '2.2.4': 'AAA',
+  '2.2.5': 'AAA', '2.2.6': 'AAA', '2.3.2': 'AAA', '2.3.3': 'AAA', '2.4.8': 'AAA', '2.4.9': 'AAA',
+  '2.4.10': 'AAA', '2.4.12': 'AAA', '2.4.13': 'AAA', '2.5.5': 'AAA', '2.5.6': 'AAA', '3.1.3': 'AAA',
+  '3.1.4': 'AAA', '3.1.5': 'AAA', '3.1.6': 'AAA', '3.2.5': 'AAA', '3.3.5': 'AAA', '3.3.6': 'AAA',
+  '3.3.9': 'AAA',
+};
+
+function inferWcagLevel(wcagCriterion = '', tags = [], classification = 'Error') {
+  const scMatch = String(wcagCriterion).match(/(\d+\.\d+\.\d+)/);
+  if (scMatch && WCAG_LEVEL_MAP[scMatch[1]]) {
+    return WCAG_LEVEL_MAP[scMatch[1]];
+  }
+  if (/\(AAA\)/i.test(wcagCriterion) || tags.some((t) => /wcag2\d?aaa$/i.test(t))) return 'AAA';
+  if (/\(AA\)/i.test(wcagCriterion) || tags.some((t) => /wcag2\d?aa$/i.test(t))) return 'AA';
+  if (/\(A\)/i.test(wcagCriterion) || tags.some((t) => /wcag2\d?a$/i.test(t))) return 'A';
+  if (classification === 'Best Practice' || tags.includes('best-practice')) return 'Best Practice';
+  return 'AA';
+}
 
 export const ARC_TOPICS = [
   'Color Contrast',
@@ -214,6 +245,7 @@ function normalizeAxeResults(axeResults) {
 
       const topic = inferArcTopic(item.id, tags, `${item.help} ${item.description}`);
       const wcagCriterion = formatWcagFromTags(tags);
+      const wcagLevel = inferWcagLevel(wcagCriterion, tags, classification);
 
       for (const node of item.nodes || []) {
         const selector = Array.isArray(node.target)
@@ -226,6 +258,7 @@ function normalizeAxeResults(axeResults) {
           classification,
           topic,
           wcagCriterion,
+          wcagLevel,
           impact: item.impact || 'moderate',
           title: item.help || item.id,
           description: item.description || '',
@@ -257,11 +290,32 @@ async function runHtmlCodeSniffer(page) {
           resolve([]);
           return;
         }
-        window.HTMLCS.process('WCAG2AA', document, () => {
-          const msgs = window.HTMLCS.getMessages() || [];
-          const mapped = msgs
-            .filter((m) => m.type === 1 || m.type === 2) // 1 = Error, 2 = Warning (Alert)
-            .slice(0, 150) // Cap extreme noise per page
+        window.HTMLCS.process('WCAG2AAA', document, () => {
+          function isExposed(el) {
+            if (!el || el.nodeType !== 1) return true;
+            const tag = el.tagName.toLowerCase();
+            if (tag === 'html' || tag === 'head' || tag === 'title' || tag === 'meta' || tag === 'body') {
+              return true;
+            }
+            let curr = el;
+            while (curr && curr.nodeType === 1) {
+              if (curr.hasAttribute('hidden') || curr.getAttribute('aria-hidden') === 'true') {
+                return false;
+              }
+              const style = window.getComputedStyle(curr);
+              if (style.display === 'none' || style.visibility === 'hidden') {
+                return false;
+              }
+              if (curr === document.body) break;
+              curr = curr.parentElement;
+            }
+            return true;
+          }
+
+          const msgs = (window.HTMLCS.getMessages() || []).filter((m) => isExposed(m.element));
+          const errors = msgs.filter((m) => m.type === 1).slice(0, 150);
+          const warnings = msgs.filter((m) => m.type === 2).slice(0, 100);
+          const mapped = [...errors, ...warnings]
             .map((m) => {
               const el = m.element && m.element.nodeType === 1 ? m.element : null;
               let selector = 'document';
@@ -294,7 +348,8 @@ async function runHtmlCodeSniffer(page) {
     return messages.map((m) => {
       const classification = m.type === 1 ? 'Error' : 'Alert';
       const criterionMatch = m.code.match(/(\d+_\d+_\d+)/);
-      const wcagCriterion = criterionMatch ? criterionMatch[1].replace(/_/g, '.') : 'WCAG 2.0 AA';
+      const wcagCriterion = criterionMatch ? criterionMatch[1].replace(/_/g, '.') : 'WCAG 2.0 AAA';
+      const wcagLevel = inferWcagLevel(wcagCriterion, [], classification);
       const topic = inferArcTopic(m.code, [], m.msg);
 
       return {
@@ -303,6 +358,7 @@ async function runHtmlCodeSniffer(page) {
         classification,
         topic,
         wcagCriterion,
+        wcagLevel,
         impact: classification === 'Error' ? 'serious' : 'moderate',
         title: m.msg,
         description: `HTML_CodeSniffer (${m.code})`,
@@ -362,16 +418,58 @@ async function auditSinglePage(browser, url, viewport) {
     // Layer C: Custom Structural & Keyboard Checks + DOM Outline
     const customAudit = await runCustomChecks(page);
 
-    const issues = [...axeIssues, ...htmlcsIssues, ...customAudit.issues];
+    const rawIssues = [...axeIssues, ...htmlcsIssues, ...customAudit.issues];
+
+    // Deduplicate cross-engine findings for the exact same element & WCAG criterion
+    const dedupMap = new Map();
+    const classRank = { Error: 0, Alert: 1, 'Best Practice': 2 };
+    const engineRank = { 'axe-core': 0, Structural: 1, HTMLCS: 2 };
+    const levelRank = { A: 0, AA: 1, AAA: 2, 'Best Practice': 3 };
+    const impactRank = { critical: 0, serious: 1, moderate: 2, minor: 3 };
+
+    const issues = [];
+    for (const issue of rawIssues) {
+      const scMatch = String(issue.wcagCriterion || '').match(/(\d+\.\d+\.\d+)/);
+      const sel = (issue.selector || '').trim();
+      if (scMatch && sel && sel !== 'document' && sel !== 'html' && sel !== 'body') {
+        const key = `${scMatch[1]}::${sel}`;
+        const existingIdx = dedupMap.get(key);
+        if (existingIdx !== undefined) {
+          const existing = issues[existingIdx];
+          const newBetter =
+            (classRank[issue.classification] ?? 9) < (classRank[existing.classification] ?? 9) ||
+            ((classRank[issue.classification] ?? 9) === (classRank[existing.classification] ?? 9) &&
+              (engineRank[issue.engine] ?? 9) < (engineRank[existing.engine] ?? 9));
+          if (newBetter) {
+            issues[existingIdx] = issue;
+          }
+          continue;
+        }
+        dedupMap.set(key, issues.length);
+      }
+      issues.push(issue);
+    }
+
+    // Sort Errors first, then Alerts, then Best Practices; within each, A -> AA -> AAA, then impact
+    issues.sort((a, b) => {
+      const cDiff = (classRank[a.classification] ?? 9) - (classRank[b.classification] ?? 9);
+      if (cDiff !== 0) return cDiff;
+      const lDiff = (levelRank[a.wcagLevel] ?? 9) - (levelRank[b.wcagLevel] ?? 9);
+      if (lDiff !== 0) return lDiff;
+      return (impactRank[a.impact] ?? 9) - (impactRank[b.impact] ?? 9);
+    });
 
     const classificationCounts = { Error: 0, Alert: 0, 'Best Practice': 0 };
     const topicCounts = {};
     const engineCounts = { 'axe-core': 0, HTMLCS: 0, Structural: 0 };
+    const levelCounts = { A: 0, AA: 0, AAA: 0, 'Best Practice': 0 };
 
     for (const issue of issues) {
       classificationCounts[issue.classification] = (classificationCounts[issue.classification] || 0) + 1;
       topicCounts[issue.topic] = (topicCounts[issue.topic] || 0) + 1;
       engineCounts[issue.engine] = (engineCounts[issue.engine] || 0) + 1;
+      const lvl = issue.wcagLevel || 'AA';
+      levelCounts[lvl] = (levelCounts[lvl] || 0) + 1;
     }
 
     return {
@@ -391,6 +489,7 @@ async function auditSinglePage(browser, url, viewport) {
         passes: passesCount,
         byTopic: topicCounts,
         byEngine: engineCounts,
+        byLevel: levelCounts,
       },
       domOutline: {
         headingTree: customAudit.headingTree,
@@ -440,6 +539,7 @@ export function buildReportSummary(pages) {
   for (const t of ARC_TOPICS) topicTotals[t] = 0;
 
   const engineTotals = { 'axe-core': 0, HTMLCS: 0, Structural: 0 };
+  const levelTotals = { A: 0, AA: 0, AAA: 0, 'Best Practice': 0 };
   const snippetMap = new Map();
 
   for (const page of auditedPages) {
@@ -451,6 +551,8 @@ export function buildReportSummary(pages) {
     for (const issue of page.issues || []) {
       topicTotals[issue.topic] = (topicTotals[issue.topic] || 0) + 1;
       engineTotals[issue.engine] = (engineTotals[issue.engine] || 0) + 1;
+      const lvl = issue.wcagLevel || 'AA';
+      levelTotals[lvl] = (levelTotals[lvl] || 0) + 1;
 
       if (issue.classification === 'Error' || issue.classification === 'Alert') {
         const normHtml = (issue.html || '').trim();
@@ -510,6 +612,7 @@ export function buildReportSummary(pages) {
     totalPasses,
     topicTotals,
     engineTotals,
+    levelTotals,
     recurringSnippets,
   };
 }

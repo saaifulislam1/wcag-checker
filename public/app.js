@@ -16,6 +16,7 @@ const state = {
   activeView: 'summary',
   selectedPageIndex: 0,
   filterClassification: 'all',
+  filterLevel: 'all',
   filterTopic: 'all',
   sortField: 'errors',
   sortDirection: 'desc',
@@ -70,12 +71,6 @@ const el = {
   headingTreeList: document.getElementById('headingTreeList'),
   landmarkMapList: document.getElementById('landmarkMapList'),
 
-  classificationFilterPills: document.getElementById('classificationFilterPills'),
-  topicFilterPills: document.getElementById('topicFilterPills'),
-  pillClassAll: document.getElementById('pillClassAll'),
-  pillClassError: document.getElementById('pillClassError'),
-  pillClassAlert: document.getElementById('pillClassAlert'),
-  pillClassBP: document.getElementById('pillClassBP'),
   inspectorIssuesList: document.getElementById('inspectorIssuesList'),
 
   toast: document.getElementById('toast'),
@@ -132,6 +127,36 @@ function engineBadgeClass(engine) {
   if (engine === 'axe-core') return 'eng-axe';
   if (engine === 'HTMLCS') return 'eng-htmlcs';
   return 'eng-structural';
+}
+
+function inferIssueLevel(issue) {
+  if (issue.wcagLevel) return issue.wcagLevel;
+  const crit = String(issue.wcagCriterion || '');
+  if (/\(AAA\)|wcag2\d?aaa/i.test(crit)) return 'AAA';
+  if (/\(AA\)|wcag2\d?aa/i.test(crit)) return 'AA';
+  if (/\(A\)|wcag2\d?a/i.test(crit)) return 'A';
+  if (issue.classification === 'Best Practice' || /best-practice/i.test(crit)) return 'Best Practice';
+  return 'AA';
+}
+
+function levelBadgeClass(level) {
+  if (level === 'A') return 'lvl-a';
+  if (level === 'AA') return 'lvl-aa';
+  if (level === 'AAA') return 'lvl-aaa';
+  return 'lvl-bp';
+}
+
+function sortIssuesErrorsFirst(issues) {
+  const classRank = { Error: 0, Alert: 1, 'Best Practice': 2 };
+  const levelRank = { A: 0, AA: 1, AAA: 2, 'Best Practice': 3 };
+  const impactRank = { critical: 0, serious: 1, moderate: 2, minor: 3 };
+  return [...issues].sort((a, b) => {
+    const cDiff = (classRank[a.classification] ?? 9) - (classRank[b.classification] ?? 9);
+    if (cDiff !== 0) return cDiff;
+    const lDiff = (levelRank[inferIssueLevel(a)] ?? 9) - (levelRank[inferIssueLevel(b)] ?? 9);
+    if (lDiff !== 0) return lDiff;
+    return (impactRank[a.impact] ?? 9) - (impactRank[b.impact] ?? 9);
+  });
 }
 
 function switchView(viewName) {
@@ -192,6 +217,7 @@ async function loadReport(scanId) {
     state.currentReport = report;
     state.selectedPageIndex = 0;
     state.filterClassification = 'all';
+    state.filterLevel = 'all';
     state.filterTopic = 'all';
     el.savedReportsSelect.value = scanId;
     el.exportJsonBtn.disabled = false;
@@ -516,87 +542,77 @@ function renderInspectorPage() {
 
   renderDomOutline(page);
 
-  el.pillClassAll.textContent = issues.length;
-  el.pillClassError.textContent = c.errors ?? 0;
-  el.pillClassAlert.textContent = c.alerts ?? 0;
-  el.pillClassBP.textContent = c.bestPractices ?? 0;
+  const sortedIssues = sortIssuesErrorsFirst(issues);
 
-  // Render Topic Pills dynamically with counts for this page
-  const topicCounts = c.byTopic || {};
-  const topicButtons = [
-    `<button type="button" class="pill-btn ${state.filterTopic === 'all' ? 'active' : ''}" data-topic="all">All Topics (${issues.length})</button>`,
-    ...ARC_TOPICS.map((topic) => {
-      const cnt = topicCounts[topic] || 0;
-      const active = state.filterTopic === topic ? 'active' : '';
-      return `<button type="button" class="pill-btn ${active}" data-topic="${escapeHtml(topic)}">${escapeHtml(topic)} (${cnt})</button>`;
-    }),
-  ];
-  el.topicFilterPills.innerHTML = topicButtons.join('');
-
-  const filtered = issues.filter((issue) => {
-    const matchClass = state.filterClassification === 'all' || issue.classification === state.filterClassification;
-    const matchTopic = state.filterTopic === 'all' || issue.topic === state.filterTopic;
-    return matchClass && matchTopic;
-  });
-
-  if (filtered.length === 0) {
+  if (sortedIssues.length === 0) {
     el.inspectorIssuesList.innerHTML = `
       <div class="panel">
-        <p style="margin:0;">No issues match the selected Classification and Topic filters on this page.</p>
+        <p style="margin:0;">No issues found on this page.</p>
       </div>
     `;
     el.inspectorIssuesList._renderedIssues = [];
     return;
   }
 
-  el.inspectorIssuesList.innerHTML = filtered
-    .map(
-      (issue, idx) => `
-      <article class="issue-card">
-        <div class="issue-card-header">
-          <span class="badge ${engineBadgeClass(issue.engine)}">${escapeHtml(issue.engine)}</span>
+  el.inspectorIssuesList.innerHTML = sortedIssues
+    .map((issue, idx) => {
+      const lvl = inferIssueLevel(issue);
+      const wcagLabel =
+        lvl === 'Best Practice'
+          ? `Best Practice${issue.wcagCriterion ? ` • ${issue.wcagCriterion}` : ''}`
+          : `WCAG ${lvl} • ${issue.wcagCriterion || ''}`;
+
+      return `
+      <details class="issue-card">
+        <summary class="issue-summary">
           <span class="badge ${classificationBadgeClass(issue.classification)}">${escapeHtml(issue.classification)}</span>
-          <span class="badge topic-badge">${escapeHtml(issue.topic)}</span>
-          <span class="badge topic-badge">${escapeHtml(issue.wcagCriterion)}</span>
-          <span class="rule-id">${escapeHtml(issue.ruleId)}</span>
+          <span class="badge topic-badge">${escapeHtml(wcagLabel)}</span>
+          <span class="issue-headline">${escapeHtml(issue.title)}</span>
+        </summary>
+
+        <div class="issue-details-body">
+          <div class="issue-meta-line">
+            <span><strong>Engine:</strong> ${escapeHtml(issue.engine)}</span>
+            <span><strong>Topic:</strong> ${escapeHtml(issue.topic)}</span>
+            <span><strong>Rule:</strong> <code>${escapeHtml(issue.ruleId)}</code></span>
+          </div>
+
+          <p class="issue-desc">${escapeHtml(issue.description)}</p>
+
+          ${
+            issue.fixGuidance
+              ? `<p class="fix-summary"><strong>Fix Guidance:</strong> ${escapeHtml(issue.fixGuidance)}</p>`
+              : ''
+          }
+
+          <div class="node-row-header">
+            <span>CSS Selector</span>
+            <button type="button" class="btn btn-secondary btn-sm copy-selector-btn" data-issue-idx="${idx}">
+              Copy Selector
+            </button>
+          </div>
+          <pre class="code-block">${escapeHtml(issue.selector || 'document')}</pre>
+
+          <div class="node-row-header">
+            <span>Failing HTML Snippet</span>
+            <button type="button" class="btn btn-secondary btn-sm copy-html-btn" data-issue-idx="${idx}">
+              Copy HTML
+            </button>
+          </div>
+          <pre class="code-block">${highlightHtmlSnippet(issue.html || 'N/A')}</pre>
+
+          ${
+            issue.helpUrl
+              ? `<div class="issue-footer"><a href="${escapeHtml(issue.helpUrl)}" target="_blank" rel="noopener noreferrer" class="rule-doc-link">Read Engine Documentation &rarr;</a></div>`
+              : ''
+          }
         </div>
-
-        <h3 class="issue-title">${escapeHtml(issue.title)}</h3>
-        <p class="issue-desc">${escapeHtml(issue.description)}</p>
-
-        ${
-          issue.fixGuidance
-            ? `<p class="fix-summary"><strong>Fix Guidance:</strong> ${escapeHtml(issue.fixGuidance)}</p>`
-            : ''
-        }
-
-        <div class="node-row-header">
-          <span>CSS Selector</span>
-          <button type="button" class="btn btn-secondary btn-sm copy-selector-btn" data-issue-idx="${idx}">
-            Copy Selector
-          </button>
-        </div>
-        <pre class="code-block">${escapeHtml(issue.selector || 'document')}</pre>
-
-        <div class="node-row-header">
-          <span>Failing HTML Snippet</span>
-          <button type="button" class="btn btn-secondary btn-sm copy-html-btn" data-issue-idx="${idx}">
-            Copy HTML
-          </button>
-        </div>
-        <pre class="code-block">${highlightHtmlSnippet(issue.html || 'N/A')}</pre>
-
-        ${
-          issue.helpUrl
-            ? `<div class="issue-footer"><a href="${escapeHtml(issue.helpUrl)}" target="_blank" rel="noopener noreferrer" class="rule-doc-link">Read Engine Documentation &rarr;</a></div>`
-            : ''
-        }
-      </article>
-    `
-    )
+      </details>
+    `;
+    })
     .join('');
 
-  el.inspectorIssuesList._renderedIssues = filtered;
+  el.inspectorIssuesList._renderedIssues = sortedIssues;
 }
 
 function downloadFile(filename, content, mimeType) {
@@ -630,6 +646,7 @@ function exportCsv() {
     'HTTP Status',
     'Engine',
     'Classification',
+    'WCAG Level',
     'ARC Topic',
     'WCAG Criterion',
     'Rule ID',
@@ -655,6 +672,7 @@ function exportCsv() {
           '',
           '',
           '',
+          '',
           page.error || 'No issues',
           '',
           '',
@@ -675,6 +693,7 @@ function exportCsv() {
           page.httpStatus ?? '',
           issue.engine,
           issue.classification,
+          inferIssueLevel(issue),
           issue.topic,
           issue.wcagCriterion,
           issue.ruleId,
@@ -812,11 +831,6 @@ el.pagesTableBody.addEventListener('click', (e) => {
   const btn = e.target.closest('.view-details-btn');
   if (!btn) return;
   state.selectedPageIndex = Number(btn.dataset.pageIdx);
-  state.filterClassification = 'all';
-  state.filterTopic = 'all';
-  el.classificationFilterPills.querySelectorAll('.pill-btn').forEach((p) => {
-    p.classList.toggle('active', p.dataset.class === 'all');
-  });
   renderInspectorSidebar();
   renderInspectorPage();
   switchView('inspector');
@@ -830,23 +844,6 @@ el.sidebarPageList.addEventListener('click', (e) => {
   if (!item || item.dataset.pageIdx === undefined) return;
   state.selectedPageIndex = Number(item.dataset.pageIdx);
   renderInspectorSidebar();
-  renderInspectorPage();
-});
-
-el.classificationFilterPills.addEventListener('click', (e) => {
-  const btn = e.target.closest('.pill-btn');
-  if (!btn) return;
-  state.filterClassification = btn.dataset.class;
-  el.classificationFilterPills.querySelectorAll('.pill-btn').forEach((p) => {
-    p.classList.toggle('active', p === btn);
-  });
-  renderInspectorPage();
-});
-
-el.topicFilterPills.addEventListener('click', (e) => {
-  const btn = e.target.closest('.pill-btn');
-  if (!btn) return;
-  state.filterTopic = btn.dataset.topic;
   renderInspectorPage();
 });
 
