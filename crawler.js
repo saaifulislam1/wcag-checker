@@ -617,6 +617,86 @@ export function buildReportSummary(pages) {
   };
 }
 
+function mergeViewportResults(vpResults, viewportMode) {
+  if (vpResults.length === 1) {
+    const single = vpResults[0];
+    single.issues = (single.issues || []).map((iss) => ({ ...iss, viewport: single.viewport }));
+    return single;
+  }
+
+  const primary = vpResults.find((r) => !r.error) || vpResults[0];
+  const classRank = { Error: 0, Alert: 1, 'Best Practice': 2 };
+  const levelRank = { A: 0, AA: 1, AAA: 2, 'Best Practice': 3 };
+  const impactRank = { critical: 0, serious: 1, moderate: 2, minor: 3 };
+
+  const mergedMap = new Map();
+  const mergedIssues = [];
+
+  for (const res of vpResults) {
+    if (res.error) continue;
+    for (const iss of res.issues || []) {
+      const key = `${iss.ruleId}::${(iss.selector || '').trim()}::${iss.title}`;
+      const existing = mergedMap.get(key);
+      if (existing) {
+        if (!existing.viewport.includes(res.viewport)) {
+          existing.viewport = `${existing.viewport} + ${res.viewport}`;
+        }
+      } else {
+        const clone = { ...iss, viewport: res.viewport };
+        mergedMap.set(key, clone);
+        mergedIssues.push(clone);
+      }
+    }
+  }
+
+  mergedIssues.sort((a, b) => {
+    const cDiff = (classRank[a.classification] ?? 9) - (classRank[b.classification] ?? 9);
+    if (cDiff !== 0) return cDiff;
+    const lDiff = (levelRank[a.wcagLevel] ?? 9) - (levelRank[b.wcagLevel] ?? 9);
+    if (lDiff !== 0) return lDiff;
+    return (impactRank[a.impact] ?? 9) - (impactRank[b.impact] ?? 9);
+  });
+
+  const classificationCounts = { Error: 0, Alert: 0, 'Best Practice': 0 };
+  const topicCounts = {};
+  const engineCounts = { 'axe-core': 0, HTMLCS: 0, Structural: 0 };
+  const levelCounts = { A: 0, AA: 0, AAA: 0, 'Best Practice': 0 };
+
+  for (const issue of mergedIssues) {
+    classificationCounts[issue.classification] = (classificationCounts[issue.classification] || 0) + 1;
+    topicCounts[issue.topic] = (topicCounts[issue.topic] || 0) + 1;
+    engineCounts[issue.engine] = (engineCounts[issue.engine] || 0) + 1;
+    const lvl = issue.wcagLevel || 'AA';
+    levelCounts[lvl] = (levelCounts[lvl] || 0) + 1;
+  }
+
+  const totalPasses = vpResults.reduce((sum, r) => sum + (r.counts?.passes || 0), 0);
+  const allErrored = vpResults.every((r) => Boolean(r.error));
+
+  return {
+    url: primary.url,
+    title: primary.title,
+    viewport: viewportMode === 'both' ? 'desktop + mobile' : primary.viewport,
+    viewportLabel: viewportMode === 'both' ? 'Desktop (1280×800) + Mobile (375×812)' : primary.viewportLabel,
+    httpStatus: primary.httpStatus,
+    loadTimeMs: Math.max(...vpResults.map((r) => r.loadTimeMs || 0)),
+    timestamp: primary.timestamp,
+    error: allErrored ? primary.error : null,
+    counts: {
+      totalIssues: mergedIssues.length,
+      errors: classificationCounts.Error,
+      alerts: classificationCounts.Alert,
+      bestPractices: classificationCounts['Best Practice'],
+      passes: totalPasses,
+      byTopic: topicCounts,
+      byEngine: engineCounts,
+      byLevel: levelCounts,
+    },
+    domOutline: primary.domOutline || { headingTree: [], landmarks: [] },
+    issues: mergedIssues,
+  };
+}
+
 export async function runAudit({
   scanId,
   sitemapUrl = DEFAULT_SITEMAP_URL,
@@ -662,21 +742,14 @@ export async function runAudit({
         ? [VIEWPORTS.mobile]
         : [VIEWPORTS.desktop];
 
-  const tasks = [];
-  for (const url of urls) {
-    for (const vp of selectedViewports) {
-      tasks.push({ url, viewport: vp });
-    }
-  }
-
-  const totalTasks = tasks.length;
+  const totalUrls = urls.length;
   emit({
     status: 'starting',
     currentIndex: 0,
-    totalUrls: totalTasks,
-    uniqueUrls: urls.length,
+    totalUrls,
+    uniqueUrls: totalUrls,
     currentUrl: urls[0],
-    message: `Discovered ${urls.length} unique URLs (${totalTasks} audit tasks). Launching multi-engine runner...`,
+    message: `Discovered ${totalUrls} unique URLs (${selectedViewports.map((v) => v.name).join(' + ')}). Launching multi-engine runner...`,
   });
 
   const browser = await puppeteer.launch({
@@ -692,24 +765,32 @@ export async function runAudit({
   const pages = [];
 
   try {
-    for (let i = 0; i < tasks.length; i++) {
+    for (let i = 0; i < urls.length; i++) {
       if (signal?.aborted) {
         throw new Error('Scan cancelled by user');
       }
 
-      const task = tasks[i];
+      const url = urls[i];
       emit({
         status: 'scanning',
         currentIndex: i + 1,
-        totalUrls: totalTasks,
-        uniqueUrls: urls.length,
-        currentUrl: task.url,
-        viewport: task.viewport.name,
-        message: `Auditing (${i + 1}/${totalTasks}) [${task.viewport.name}]: ${task.url}`,
+        totalUrls,
+        uniqueUrls: totalUrls,
+        currentUrl: url,
+        viewport: viewportMode,
+        message: `Auditing (${i + 1}/${totalUrls}) [${viewportMode}]: ${url}`,
       });
 
-      const pageResult = await auditSinglePage(browser, task.url, task.viewport);
-      pages.push(pageResult);
+      const vpResults = [];
+      for (const vp of selectedViewports) {
+        if (signal?.aborted) {
+          throw new Error('Scan cancelled by user');
+        }
+        const res = await auditSinglePage(browser, url, vp);
+        vpResults.push(res);
+      }
+
+      pages.push(mergeViewportResults(vpResults, viewportMode));
     }
   } finally {
     await browser.close().catch(() => {});

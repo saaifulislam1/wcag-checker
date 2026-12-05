@@ -574,6 +574,7 @@ function renderInspectorPage() {
           <div class="issue-meta-line">
             <span><strong>Engine:</strong> ${escapeHtml(issue.engine)}</span>
             <span><strong>Topic:</strong> ${escapeHtml(issue.topic)}</span>
+            ${issue.viewport ? `<span><strong>Screen:</strong> ${escapeHtml(issue.viewport)}</span>` : ''}
             <span><strong>Rule:</strong> <code>${escapeHtml(issue.ruleId)}</code></span>
           </div>
 
