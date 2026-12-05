@@ -1,0 +1,31 @@
+{
+  "name": "canada-wcag-check",
+  "version": "2.0.0",
+  "description": "ARC Toolkit-depth multi-engine WCAG 2.0/2.1/2.2 accessibility crawler and visual audit dashboard powered by Puppeteer, axe-core, HTML_CodeSniffer, and custom structural/keyboard checks",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "wcag",
+    "accessibility",
+    "a11y",
+    "axe-core",
+    "html_codesniffer",
+    "puppeteer",
+    "arc-toolkit",
+    "sitemap",
+    "audit"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@axe-core/puppeteer": "^4.10.2",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "fast-xml-parser": "^4.5.1",
+    "html_codesniffer": "^2.5.1",
+    "puppeteer": "^24.4.0"
+  }
+}

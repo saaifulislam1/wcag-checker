@@ -1,0 +1,267 @@
+import express from 'express';
+import cors from 'cors';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { DEFAULT_SITEMAP_URL, runAudit } from './crawler.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_DIR = path.join(__dirname, 'data');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use(express.static(PUBLIC_DIR));
+
+await fs.mkdir(DATA_DIR, { recursive: true });
+
+// Track active and recently finished scans for SSE streaming
+const activeScans = new Map();
+
+function isValidScanId(scanId) {
+  return typeof scanId === 'string' && /^[a-zA-Z0-9_-]+$/.test(scanId);
+}
+
+function sendSseEvent(res, eventName, data) {
+  res.write(`event: ${eventName}\n`);
+  res.write(`data: ${JSON.stringify(data)}\n\n`);
+}
+
+function broadcastScanEvent(scanId, eventName, data) {
+  const scan = activeScans.get(scanId);
+  if (!scan) return;
+  scan.lastEvent = { eventName, data };
+  for (const client of scan.clients) {
+    try {
+      sendSseEvent(client, eventName, data);
+    } catch {
+      scan.clients.delete(client);
+    }
+  }
+}
+
+/**
+ * POST /api/scan
+ * Start a background WCAG audit and return { scanId }.
+ */
+app.post('/api/scan', (req, res) => {
+  const { sitemapUrl = DEFAULT_SITEMAP_URL, viewportMode = 'desktop' } = req.body || {};
+  const trimmedUrl = String(sitemapUrl || DEFAULT_SITEMAP_URL).trim();
+
+  try {
+    const parsed = new URL(trimmedUrl);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return res.status(400).json({ error: 'Sitemap URL must use http or https protocol.' });
+    }
+  } catch {
+    return res.status(400).json({ error: 'Invalid sitemap URL provided.' });
+  }
+
+  const validViewport = ['desktop', 'mobile', 'both'].includes(viewportMode)
+    ? viewportMode
+    : 'desktop';
+
+  const scanId = `scan-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
+  const abortController = new AbortController();
+
+  activeScans.set(scanId, {
+    status: 'running',
+    abortController,
+    clients: new Set(),
+    lastEvent: {
+      eventName: 'progress',
+      data: {
+        scanId,
+        status: 'queued',
+        currentIndex: 0,
+        totalUrls: 0,
+        currentUrl: trimmedUrl,
+        message: 'Audit queued...',
+      },
+    },
+  });
+
+  // Execute audit in the background
+  (async () => {
+    try {
+      const report = await runAudit({
+        scanId,
+        sitemapUrl: trimmedUrl,
+        viewportMode: validViewport,
+        signal: abortController.signal,
+        onProgress: (progressData) => {
+          broadcastScanEvent(scanId, 'progress', progressData);
+        },
+      });
+
+      const reportPath = path.join(DATA_DIR, `${scanId}.json`);
+      await fs.writeFile(reportPath, JSON.stringify(report, null, 2), 'utf-8');
+
+      const scan = activeScans.get(scanId);
+      if (scan) {
+        scan.status = 'completed';
+      }
+
+      broadcastScanEvent(scanId, 'complete', {
+        scanId,
+        status: 'completed',
+        summary: report.summary,
+        message: `Audit complete! Scanned ${report.summary.totalPages} page(s).`,
+      });
+    } catch (err) {
+      const scan = activeScans.get(scanId);
+      if (scan) {
+        scan.status = 'error';
+      }
+      broadcastScanEvent(scanId, 'scan_error', {
+        scanId,
+        status: 'error',
+        error: err.message || 'Audit failed unexpectedly.',
+      });
+    } finally {
+      // Clean up in-memory scan record after 10 minutes
+      setTimeout(() => {
+        activeScans.delete(scanId);
+      }, 10 * 60 * 1000).unref();
+    }
+  })();
+
+  return res.status(202).json({ scanId, sitemapUrl: trimmedUrl, viewportMode: validViewport });
+});
+
+/**
+ * POST /api/scan/:scanId/cancel
+ * Cancel an in-progress audit.
+ */
+app.post('/api/scan/:scanId/cancel', (req, res) => {
+  const { scanId } = req.params;
+  const scan = activeScans.get(scanId);
+  if (!scan || scan.status !== 'running') {
+    return res.status(404).json({ error: 'Active scan not found.' });
+  }
+  scan.abortController.abort();
+  return res.json({ scanId, status: 'cancelling' });
+});
+
+/**
+ * GET /api/scan/:scanId/stream
+ * Server-Sent Events (SSE) endpoint for live scan progress.
+ */
+app.get('/api/scan/:scanId/stream', async (req, res) => {
+  const { scanId } = req.params;
+  if (!isValidScanId(scanId)) {
+    return res.status(400).json({ error: 'Invalid scanId.' });
+  }
+
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders?.();
+
+  const scan = activeScans.get(scanId);
+  if (!scan) {
+    // Check if the report already exists on disk
+    const reportPath = path.join(DATA_DIR, `${scanId}.json`);
+    try {
+      const raw = await fs.readFile(reportPath, 'utf-8');
+      const report = JSON.parse(raw);
+      sendSseEvent(res, 'complete', {
+        scanId,
+        status: 'completed',
+        summary: report.summary,
+        message: 'Audit already completed.',
+      });
+    } catch {
+      sendSseEvent(res, 'scan_error', {
+        scanId,
+        status: 'error',
+        error: 'Scan not found or expired.',
+      });
+    }
+    return res.end();
+  }
+
+  scan.clients.add(res);
+
+  if (scan.lastEvent) {
+    sendSseEvent(res, scan.lastEvent.eventName, scan.lastEvent.data);
+  }
+
+  const heartbeat = setInterval(() => {
+    res.write(': heartbeat\n\n');
+  }, 20000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    scan.clients.delete(res);
+  });
+});
+
+/**
+ * GET /api/reports
+ * List all saved audit reports from data/ sorted newest-first.
+ */
+app.get('/api/reports', async (_req, res) => {
+  try {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const files = await fs.readdir(DATA_DIR);
+    const jsonFiles = files.filter((f) => f.endsWith('.json'));
+
+    const reports = [];
+    for (const file of jsonFiles) {
+      try {
+        const raw = await fs.readFile(path.join(DATA_DIR, file), 'utf-8');
+        const parsed = JSON.parse(raw);
+        reports.push({
+          scanId: parsed.scanId || file.replace(/\.json$/, ''),
+          sitemapUrl: parsed.sitemapUrl,
+          resolvedSitemapUrl: parsed.resolvedSitemapUrl,
+          viewportMode: parsed.viewportMode,
+          startedAt: parsed.startedAt,
+          completedAt: parsed.completedAt,
+          durationMs: parsed.durationMs,
+          summary: parsed.summary,
+        });
+      } catch {
+        // Ignore malformed JSON files in data/
+      }
+    }
+
+    reports.sort((a, b) => new Date(b.completedAt || 0) - new Date(a.completedAt || 0));
+    res.json({ reports });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to list reports.' });
+  }
+});
+
+/**
+ * GET /api/reports/:scanId
+ * Load a specific saved audit report from data/.
+ */
+app.get('/api/reports/:scanId', async (req, res) => {
+  const { scanId } = req.params;
+  if (!isValidScanId(scanId)) {
+    return res.status(400).json({ error: 'Invalid scanId.' });
+  }
+
+  const reportPath = path.join(DATA_DIR, `${scanId}.json`);
+  try {
+    const raw = await fs.readFile(reportPath, 'utf-8');
+    const report = JSON.parse(raw);
+    res.json(report);
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      return res.status(404).json({ error: 'Report not found.' });
+    }
+    res.status(500).json({ error: err.message || 'Failed to read report.' });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`WCAG Accessibility Audit Dashboard running at http://localhost:${PORT}`);
+});

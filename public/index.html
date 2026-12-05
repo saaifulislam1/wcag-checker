@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARC-Depth Multi-Engine WCAG 2.2 Accessibility Auditor</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-badge" aria-hidden="true">ARC+</div>
+      <div>
+        <h1>Multi-Engine WCAG 2.0 / 2.1 / 2.2 Accessibility Auditor</h1>
+        <p class="subtitle">axe-core + HTML_CodeSniffer + Structural &amp; Keyboard DOM Inspector</p>
+      </div>
+    </div>
+
+    <form id="scanForm" class="control-bar" aria-label="Audit controls">
+      <div class="control-group control-url">
+        <label for="sitemapUrl">Sitemap URL</label>
+        <input
+          type="url"
+          id="sitemapUrl"
+          name="sitemapUrl"
+          value="https://www.therapcanada.ca/sitemap_index.xml"
+          placeholder="https://example.com/sitemap_index.xml"
+          required
+        />
+      </div>
+
+      <div class="control-group">
+        <label for="viewportMode">Viewport</label>
+        <select id="viewportMode" name="viewportMode">
+          <option value="desktop" selected>Desktop (1280×800)</option>
+          <option value="mobile">Mobile (375×812)</option>
+          <option value="both">Both (Desktop + Mobile)</option>
+        </select>
+      </div>
+
+      <div class="control-actions">
+        <button type="submit" id="startAuditBtn" class="btn btn-primary">
+          Start Full Audit
+        </button>
+        <button type="button" id="cancelAuditBtn" class="btn btn-danger hidden">
+          Cancel
+        </button>
+      </div>
+
+      <div class="control-group">
+        <label for="savedReportsSelect">Saved Reports</label>
+        <select id="savedReportsSelect" aria-label="Load saved report">
+          <option value="">-- Select a saved report --</option>
+        </select>
+      </div>
+
+      <div class="export-actions">
+        <button type="button" id="exportJsonBtn" class="btn btn-secondary" disabled>
+          Export JSON
+        </button>
+        <button type="button" id="exportCsvBtn" class="btn btn-secondary" disabled>
+          Export CSV
+        </button>
+      </div>
+    </form>
+
+    <div id="progressContainer" class="progress-container hidden" aria-live="polite">
+      <div class="progress-header">
+        <span id="progressStatusText">Initializing audit...</span>
+        <span id="progressCountText">0 / 0</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarTrack">
+        <div class="progress-fill" id="progressBarFill"></div>
+      </div>
+      <div id="progressUrlText" class="progress-url"></div>
+    </div>
+
+    <nav class="view-tabs" aria-label="Dashboard views">
+      <button type="button" class="tab-btn active" data-view="summary" id="tabSummary">
+        View A: Executive Summary
+      </button>
+      <button type="button" class="tab-btn" data-view="inspector" id="tabInspector">
+        View B: Page-by-Page Inspector (ARC Layout)
+      </button>
+      <div id="reportMetaBadge" class="report-meta-badge hidden"></div>
+    </nav>
+  </header>
+
+  <main class="main-content">
+    <div id="emptyState" class="empty-state">
+      <div class="empty-card">
+        <h2>Ready for Multi-Engine Audit</h2>
+        <p>
+          Enter a sitemap URL above and click <strong>Start Full Audit</strong>, or select a saved scan from
+          <strong>Saved Reports</strong>.
+        </p>
+        <ul class="feature-list">
+          <li><strong>Layer A (axe-core):</strong> WCAG 2.0 / 2.1 / 2.2 A &amp; AA + Best Practices</li>
+          <li><strong>Layer B (HTML_CodeSniffer):</strong> Stricter WCAG2AA structural errors &amp; warnings</li>
+          <li><strong>Layer C (Structural &amp; Keyboard):</strong> Headings tree, Landmarks, Filename alts, Forms, CSS focus &amp; Tab-key walkthrough</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- VIEW A: EXECUTIVE SUMMARY -->
+    <section id="viewSummary" class="view-section hidden" aria-label="Executive Summary">
+      <div class="kpi-grid kpi-grid-5">
+        <article class="kpi-card">
+          <div class="kpi-label">Accessibility Health Score</div>
+          <div class="kpi-value" id="kpiHealthScore">--%</div>
+          <div class="kpi-sub" id="kpiHealthSub">Weighted pass ratio</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">Pages Scanned vs. Clean</div>
+          <div class="kpi-value" id="kpiPagesRatio">0 / 0</div>
+          <div class="kpi-sub" id="kpiPagesSub">Zero-error pages</div>
+        </article>
+
+        <article class="kpi-card kpi-border-error">
+          <div class="kpi-label">Total Errors</div>
+          <div class="kpi-value text-error" id="kpiErrors">0</div>
+          <div class="kpi-sub">Confirmed WCAG failures</div>
+        </article>
+
+        <article class="kpi-card kpi-border-alert">
+          <div class="kpi-label">Total Alerts</div>
+          <div class="kpi-value text-alert" id="kpiAlerts">0</div>
+          <div class="kpi-sub">Manual review needed</div>
+        </article>
+
+        <article class="kpi-card kpi-border-bp">
+          <div class="kpi-label">Best Practices</div>
+          <div class="kpi-value text-bp" id="kpiBestPractices">0</div>
+          <div class="kpi-sub">Recommended improvements</div>
+        </article>
+      </div>
+
+      <div class="charts-grid">
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <h2>Breakdown by Classification</h2>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="classificationChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <h2>Issues Grouped by ARC Topic</h2>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="topicChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Global Recurring WordPress Snippets</h2>
+            <p class="panel-desc">Identical failing HTML snippets or CSS selectors appearing across multiple pages</p>
+          </div>
+          <span class="count-pill" id="recurringCountPill">0</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Rule ID</th>
+                <th>Engine</th>
+                <th>Classification</th>
+                <th>Topic</th>
+                <th>Pages Affected</th>
+                <th>Occurrences</th>
+                <th>CSS Selector</th>
+                <th>HTML Snippet</th>
+              </tr>
+            </thead>
+            <tbody id="recurringTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Page-by-Page Quick Status</h2>
+            <p class="panel-desc">Search, sort, and jump directly into the ARC-style Page Inspector</p>
+          </div>
+          <div class="table-controls">
+            <input
+              type="search"
+              id="pageSearchInput"
+              class="search-input"
+              placeholder="Filter URL or page title..."
+              aria-label="Filter pages"
+            />
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table sortable">
+            <thead>
+              <tr>
+                <th data-sort="url" class="sortable-th">URL &amp; Title</th>
+                <th data-sort="viewport" class="sortable-th">Viewport</th>
+                <th data-sort="httpStatus" class="sortable-th">HTTP</th>
+                <th data-sort="loadTimeMs" class="sortable-th">Load Time</th>
+                <th data-sort="errors" class="sortable-th">Errors</th>
+                <th data-sort="alerts" class="sortable-th">Alerts</th>
+                <th data-sort="bestPractices" class="sortable-th">Best Practices</th>
+                <th data-sort="passes" class="sortable-th">Passes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="pagesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW B: PAGE-BY-PAGE DETAILED INSPECTOR -->
+    <section id="viewInspector" class="view-section hidden" aria-label="Page-by-Page Detailed Inspector">
+      <div class="inspector-layout">
+        <aside class="inspector-sidebar panel" aria-label="Page selector">
+          <div class="sidebar-controls">
+            <input
+              type="search"
+              id="sidebarSearchInput"
+              class="search-input"
+              placeholder="Search pages..."
+              aria-label="Search pages in sidebar"
+            />
+            <label class="checkbox-label">
+              <input type="checkbox" id="errorsOnlyToggle" />
+              <span>Pages with Errors Only</span>
+            </label>
+          </div>
+          <ul id="sidebarPageList" class="sidebar-page-list"></ul>
+        </aside>
+
+        <div class="inspector-main">
+          <div id="inspectorPageHeader" class="panel inspector-header"></div>
+
+          <!-- Visual DOM Outline Drawer -->
+          <details class="panel outline-drawer" open>
+            <summary class="outline-summary">
+              <span>Visual DOM Outline Drawer (Heading Tree H1–H6 &amp; ARIA Landmark Map)</span>
+              <span class="outline-counts" id="outlineSummaryCounts"></span>
+            </summary>
+            <div class="outline-grid">
+              <div class="outline-col">
+                <h3>Heading Tree (H1–H6)</h3>
+                <ul id="headingTreeList" class="outline-list"></ul>
+              </div>
+              <div class="outline-col">
+                <h3>ARIA Landmark Map</h3>
+                <ul id="landmarkMapList" class="outline-list"></ul>
+              </div>
+            </div>
+          </details>
+
+          <!-- Classification & Topic Filter Bar -->
+          <div class="panel filter-bar-panel">
+            <div class="filter-row">
+              <span class="filter-group-label">Classification:</span>
+              <div class="filter-pills" id="classificationFilterPills" role="group" aria-label="Filter by classification">
+                <button type="button" class="pill-btn active" data-class="all">All (<span id="pillClassAll">0</span>)</button>
+                <button type="button" class="pill-btn" data-class="Error">Errors (<span id="pillClassError">0</span>)</button>
+                <button type="button" class="pill-btn" data-class="Alert">Alerts (<span id="pillClassAlert">0</span>)</button>
+                <button type="button" class="pill-btn" data-class="Best Practice">Best Practices (<span id="pillClassBP">0</span>)</button>
+              </div>
+            </div>
+            <div class="filter-row">
+              <span class="filter-group-label">ARC Topic:</span>
+              <div class="filter-pills" id="topicFilterPills" role="group" aria-label="Filter by ARC topic"></div>
+            </div>
+          </div>
+
+          <div id="inspectorIssuesList" class="rules-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
