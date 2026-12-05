@@ -9,6 +9,8 @@ const ARC_TOPICS = [
   'Document & Meta',
 ];
 
+const ALL_WCAG_LEVELS = ['A', 'AA', 'AAA', 'Best Practice'];
+
 const state = {
   currentReport: null,
   currentScanId: null,
@@ -16,8 +18,9 @@ const state = {
   activeView: 'summary',
   selectedPageIndex: 0,
   filterClassification: 'all',
-  filterLevel: 'all',
+  selectedLevels: new Set(ALL_WCAG_LEVELS),
   filterTopic: 'all',
+  includeColorContrast: true,
   sortField: 'errors',
   sortDirection: 'desc',
   classificationChart: null,
@@ -140,11 +143,10 @@ function inferIssueLevel(issue) {
   return 'AA';
 }
 
-function levelBadgeClass(level) {
-  if (level === 'A') return 'lvl-a';
-  if (level === 'AA') return 'lvl-aa';
-  if (level === 'AAA') return 'lvl-aaa';
-  return 'lvl-bp';
+function matchesInspectorFilters(issue) {
+  const matchLevel = state.selectedLevels.has(inferIssueLevel(issue));
+  const matchContrast = state.includeColorContrast || issue.topic !== 'Color Contrast';
+  return matchLevel && matchContrast;
 }
 
 function sortIssuesErrorsFirst(issues) {
@@ -218,8 +220,9 @@ async function loadReport(scanId) {
     state.currentReport = report;
     state.selectedPageIndex = 0;
     state.filterClassification = 'all';
-    state.filterLevel = 'all';
+    state.selectedLevels = new Set(ALL_WCAG_LEVELS);
     state.filterTopic = 'all';
+    state.includeColorContrast = true;
     el.savedReportsSelect.value = scanId;
     el.exportJsonBtn.disabled = false;
     el.exportCsvBtn.disabled = false;
@@ -562,16 +565,16 @@ function renderInspectorPage() {
   const issues = page.issues || [];
 
   const sortedIssues = sortIssuesErrorsFirst(issues);
-  const levelFilteredIssues =
-    state.filterLevel === 'all'
-      ? sortedIssues
-      : sortedIssues.filter((i) => inferIssueLevel(i) === state.filterLevel);
-  const errorIssues = levelFilteredIssues.filter((i) => i.classification === 'Error');
+  const filteredIssues = sortedIssues.filter(matchesInspectorFilters);
+  const errorIssues = filteredIssues.filter((i) => i.classification === 'Error');
 
+  const isAllLevels = state.selectedLevels.size === ALL_WCAG_LEVELS.length;
   const levelCounts = { A: 0, AA: 0, AAA: 0, 'Best Practice': 0 };
+  let contrastCount = 0;
   for (const iss of sortedIssues) {
     const lvl = inferIssueLevel(iss);
     levelCounts[lvl] = (levelCounts[lvl] || 0) + 1;
+    if (iss.topic === 'Color Contrast') contrastCount += 1;
   }
 
   el.inspectorPageHeader.innerHTML = `
@@ -585,18 +588,11 @@ function renderInspectorPage() {
         </div>
       </div>
       <div class="inspector-header-actions">
-        <select id="inspectorLevelFilter" class="search-input" aria-label="Filter page issues by WCAG level">
-          <option value="all" ${state.filterLevel === 'all' ? 'selected' : ''}>All Levels (${sortedIssues.length})</option>
-          <option value="A" ${state.filterLevel === 'A' ? 'selected' : ''}>WCAG A (${levelCounts.A})</option>
-          <option value="AA" ${state.filterLevel === 'AA' ? 'selected' : ''}>WCAG AA (${levelCounts.AA})</option>
-          <option value="AAA" ${state.filterLevel === 'AAA' ? 'selected' : ''}>WCAG AAA (${levelCounts.AAA})</option>
-          <option value="Best Practice" ${state.filterLevel === 'Best Practice' ? 'selected' : ''}>Best Practice (${levelCounts['Best Practice']})</option>
-        </select>
         <button type="button" id="copyPageErrorsBtn" class="btn btn-primary btn-sm" ${errorIssues.length === 0 ? 'disabled' : ''}>
           Copy Errors for AI (${errorIssues.length})
         </button>
-        <button type="button" id="copyPageAllIssuesBtn" class="btn btn-secondary btn-sm" ${levelFilteredIssues.length === 0 ? 'disabled' : ''}>
-          Copy All Issues (${levelFilteredIssues.length})
+        <button type="button" id="copyPageAllIssuesBtn" class="btn btn-secondary btn-sm" ${filteredIssues.length === 0 ? 'disabled' : ''}>
+          Copy All Issues (${filteredIssues.length})
         </button>
       </div>
     </div>
@@ -607,22 +603,34 @@ function renderInspectorPage() {
       <span><strong>Passes:</strong> ${c.passes ?? 0}</span>
       <span><strong>Engines:</strong> axe (${c.byEngine?.['axe-core'] ?? 0}), HTMLCS (${c.byEngine?.HTMLCS ?? 0}), Structural (${c.byEngine?.Structural ?? 0})</span>
     </div>
+    <div class="inspector-filter-bar">
+      <div class="inspector-filter-row" role="group" aria-label="Filter by WCAG level">
+        <button type="button" class="pill-btn ${isAllLevels ? 'active' : ''}" data-level="all">All (${sortedIssues.length})</button>
+        <button type="button" class="pill-btn ${state.selectedLevels.has('A') ? 'active' : ''}" data-level="A">WCAG A (${levelCounts.A})</button>
+        <button type="button" class="pill-btn ${state.selectedLevels.has('AA') ? 'active' : ''}" data-level="AA">WCAG AA (${levelCounts.AA})</button>
+        <button type="button" class="pill-btn ${state.selectedLevels.has('AAA') ? 'active' : ''}" data-level="AAA">WCAG AAA (${levelCounts.AAA})</button>
+        <button type="button" class="pill-btn ${state.selectedLevels.has('Best Practice') ? 'active' : ''}" data-level="Best Practice">Best Practice (${levelCounts['Best Practice']})</button>
+      </div>
+      <div class="inspector-filter-row">
+        <button type="button" class="pill-btn ${state.includeColorContrast ? 'active' : ''}" data-contrast-toggle="true" aria-pressed="${state.includeColorContrast}">Color Contrast (${contrastCount})</button>
+      </div>
+    </div>
     ${page.error ? `<p class="fix-summary" style="margin-top:0.75rem;">Page error: ${escapeHtml(page.error)}</p>` : ''}
   `;
 
   renderDomOutline(page);
 
-  if (levelFilteredIssues.length === 0) {
+  if (filteredIssues.length === 0) {
     el.inspectorIssuesList.innerHTML = `
       <div class="panel">
-        <p style="margin:0;">No issues found${state.filterLevel !== 'all' ? ` for ${escapeHtml(state.filterLevel)}` : ''} on this page.</p>
+        <p style="margin:0;">No issues found for the selected filter on this page.</p>
       </div>
     `;
     el.inspectorIssuesList._renderedIssues = [];
     return;
   }
 
-  el.inspectorIssuesList.innerHTML = levelFilteredIssues
+  el.inspectorIssuesList.innerHTML = filteredIssues
     .map((issue, idx) => {
       const lvl = inferIssueLevel(issue);
       const wcagLabel =
@@ -681,7 +689,7 @@ function renderInspectorPage() {
     })
     .join('');
 
-  el.inspectorIssuesList._renderedIssues = levelFilteredIssues;
+  el.inspectorIssuesList._renderedIssues = filteredIssues;
 }
 
 function downloadFile(filename, content, mimeType) {
@@ -950,20 +958,34 @@ function formatIssuesForAi(page, issueList, label) {
   return lines.join('\n');
 }
 
-el.inspectorPageHeader.addEventListener('change', (e) => {
-  const select = e.target.closest('#inspectorLevelFilter');
-  if (!select) return;
-  state.filterLevel = select.value;
-  renderInspectorPage();
-});
-
 el.inspectorPageHeader.addEventListener('click', (e) => {
+  const levelBtn = e.target.closest('[data-level]');
+  if (levelBtn) {
+    const lvl = levelBtn.dataset.level;
+    if (lvl === 'all') {
+      state.selectedLevels = new Set(ALL_WCAG_LEVELS);
+    } else if (state.selectedLevels.has(lvl)) {
+      state.selectedLevels.delete(lvl);
+    } else {
+      state.selectedLevels.add(lvl);
+    }
+    renderInspectorPage();
+    return;
+  }
+
+  const contrastBtn = e.target.closest('[data-contrast-toggle]');
+  if (contrastBtn) {
+    state.includeColorContrast = !state.includeColorContrast;
+    renderInspectorPage();
+    return;
+  }
+
   const report = state.currentReport;
   const page = report?.pages?.[state.selectedPageIndex];
   if (!page) return;
 
   const sorted = sortIssuesErrorsFirst(page.issues || []);
-  const scoped = state.filterLevel === 'all' ? sorted : sorted.filter((i) => inferIssueLevel(i) === state.filterLevel);
+  const scoped = sorted.filter(matchesInspectorFilters);
 
   const copyErrorsBtn = e.target.closest('#copyPageErrorsBtn');
   if (copyErrorsBtn) {

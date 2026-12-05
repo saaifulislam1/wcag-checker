@@ -602,6 +602,20 @@ body {
   margin-top: 0.5rem;
 }
 
+.inspector-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.inspector-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 /* DOM Outline Drawer */
 .outline-drawer {
   padding: 0.9rem 1.25rem;
