@@ -25,7 +25,7 @@
           type="url"
           id="sitemapUrl"
           name="sitemapUrl"
-          value="https://www.therapcanada.ca/sitemap_index.xml"
+          value="https://www.therapcanada.ca/page-sitemap.xml"
           placeholder="https://example.com/sitemap_index.xml"
           required
         />
@@ -192,6 +192,13 @@
             <p class="panel-desc">Search, sort, and jump directly into the ARC-style Page Inspector</p>
           </div>
           <div class="table-controls">
+            <select id="summaryLevelFilter" class="search-input" aria-label="Filter pages by WCAG level">
+              <option value="all">All WCAG Levels</option>
+              <option value="A">WCAG Level A</option>
+              <option value="AA">WCAG Level AA</option>
+              <option value="AAA">WCAG Level AAA</option>
+              <option value="Best Practice">Best Practice</option>
+            </select>
             <input
               type="search"
               id="pageSearchInput"

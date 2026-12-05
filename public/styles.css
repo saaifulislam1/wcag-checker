@@ -573,6 +573,21 @@ body {
   margin-top: 0.2rem;
 }
 
+.inspector-header-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+}
+
+.inspector-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
 .inspector-header h2 {
   margin: 0 0 0.35rem;
   font-size: 1.15rem;

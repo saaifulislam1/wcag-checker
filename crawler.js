@@ -9,7 +9,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const HTMLCS_BUNDLE_PATH = path.join(__dirname, 'node_modules', 'html_codesniffer', 'build', 'HTMLCS.js');
 
-export const DEFAULT_SITEMAP_URL = 'https://www.therapcanada.ca/sitemap_index.xml';
+export const DEFAULT_SITEMAP_URL = 'https://www.therapcanada.ca/page-sitemap.xml';
 
 export const WCAG_TAGS = [
   'wcag2a',
@@ -109,6 +109,15 @@ async function fetchXml(url) {
   return text;
 }
 
+const IGNORED_CHILD_SITEMAP_PATTERNS = [
+  /attachment-sitemap/i,
+  /fusion_tb_/i,
+  /fusion_element/i,
+  /awb_off_canvas/i,
+  /wp_block/i,
+  /elementor_library/i,
+];
+
 async function parseSitemapRecursive(sitemapUrl, visitedSitemaps, discoveredUrls, onProgress) {
   if (visitedSitemaps.has(sitemapUrl)) return;
   visitedSitemaps.add(sitemapUrl);
@@ -128,6 +137,9 @@ async function parseSitemapRecursive(sitemapUrl, visitedSitemaps, discoveredUrls
     for (const entry of parsed.sitemapindex.sitemap) {
       const loc = typeof entry?.loc === 'string' ? entry.loc.trim() : '';
       if (loc) {
+        if (IGNORED_CHILD_SITEMAP_PATTERNS.some((rx) => rx.test(loc))) {
+          continue;
+        }
         try {
           await parseSitemapRecursive(loc, visitedSitemaps, discoveredUrls, onProgress);
         } catch (err) {

@@ -60,6 +60,7 @@ const el = {
   topicChartCanvas: document.getElementById('topicChart'),
   recurringCountPill: document.getElementById('recurringCountPill'),
   recurringTableBody: document.getElementById('recurringTableBody'),
+  summaryLevelFilter: document.getElementById('summaryLevelFilter'),
   pageSearchInput: document.getElementById('pageSearchInput'),
   pagesTableBody: document.getElementById('pagesTableBody'),
 
@@ -374,14 +375,51 @@ function getSortValue(page, field) {
   }
 }
 
+function getPageCountsForLevel(page, levelFilter) {
+  if (!levelFilter || levelFilter === 'all') {
+    const c = page.counts || {};
+    return {
+      total: c.totalIssues ?? (page.issues || []).length,
+      errors: c.errors || 0,
+      alerts: c.alerts || 0,
+      bestPractices: c.bestPractices || 0,
+      passes: c.passes || 0,
+    };
+  }
+
+  let errors = 0;
+  let alerts = 0;
+  let bestPractices = 0;
+  for (const iss of page.issues || []) {
+    if (inferIssueLevel(iss) !== levelFilter) continue;
+    if (iss.classification === 'Error') errors += 1;
+    else if (iss.classification === 'Alert') alerts += 1;
+    else bestPractices += 1;
+  }
+
+  return {
+    total: errors + alerts + bestPractices,
+    errors,
+    alerts,
+    bestPractices,
+    passes: page.counts?.passes || 0,
+  };
+}
+
 function renderPagesStatusTable() {
   const report = state.currentReport;
   if (!report) return;
 
   const query = el.pageSearchInput.value.trim().toLowerCase();
-  const indexedPages = (report.pages || []).map((page, idx) => ({ page, idx }));
+  const levelFilter = el.summaryLevelFilter?.value || 'all';
+  const indexedPages = (report.pages || []).map((page, idx) => ({
+    page,
+    idx,
+    levelCounts: getPageCountsForLevel(page, levelFilter),
+  }));
 
-  const filtered = indexedPages.filter(({ page }) => {
+  const filtered = indexedPages.filter(({ page, levelCounts }) => {
+    if (levelFilter !== 'all' && levelCounts.total === 0) return false;
     if (!query) return true;
     return (
       (page.url || '').toLowerCase().includes(query) ||
@@ -390,8 +428,9 @@ function renderPagesStatusTable() {
   });
 
   filtered.sort((a, b) => {
-    const valA = getSortValue(a.page, state.sortField);
-    const valB = getSortValue(b.page, state.sortField);
+    const useLevelCounts = levelFilter !== 'all' && ['errors', 'alerts', 'bestPractices'].includes(state.sortField);
+    const valA = useLevelCounts ? a.levelCounts[state.sortField] : getSortValue(a.page, state.sortField);
+    const valB = useLevelCounts ? b.levelCounts[state.sortField] : getSortValue(b.page, state.sortField);
     const cmp = typeof valA === 'string' ? valA.localeCompare(valB) : valA - valB;
     return state.sortDirection === 'asc' ? cmp : -cmp;
   });
@@ -402,8 +441,7 @@ function renderPagesStatusTable() {
   }
 
   el.pagesTableBody.innerHTML = filtered
-    .map(({ page, idx }) => {
-      const c = page.counts || {};
+    .map(({ page, idx, levelCounts: c }) => {
       const statusBadge = page.error
         ? `<span class="badge cls-error" title="${escapeHtml(page.error)}">Error</span>`
         : `<span class="badge cls-clean">${escapeHtml(page.httpStatus ?? 'OK')}</span>`;
@@ -523,12 +561,44 @@ function renderInspectorPage() {
   const c = page.counts || {};
   const issues = page.issues || [];
 
+  const sortedIssues = sortIssuesErrorsFirst(issues);
+  const levelFilteredIssues =
+    state.filterLevel === 'all'
+      ? sortedIssues
+      : sortedIssues.filter((i) => inferIssueLevel(i) === state.filterLevel);
+  const errorIssues = levelFilteredIssues.filter((i) => i.classification === 'Error');
+
+  const levelCounts = { A: 0, AA: 0, AAA: 0, 'Best Practice': 0 };
+  for (const iss of sortedIssues) {
+    const lvl = inferIssueLevel(iss);
+    levelCounts[lvl] = (levelCounts[lvl] || 0) + 1;
+  }
+
   el.inspectorPageHeader.innerHTML = `
-    <h2>${escapeHtml(page.title || page.url)}</h2>
-    <div>
-      <a href="${escapeHtml(page.url)}" target="_blank" rel="noopener noreferrer" class="url-cell-link">
-        ${escapeHtml(page.url)}
-      </a>
+    <div class="inspector-header-top">
+      <div>
+        <h2>${escapeHtml(page.title || page.url)}</h2>
+        <div>
+          <a href="${escapeHtml(page.url)}" target="_blank" rel="noopener noreferrer" class="url-cell-link">
+            ${escapeHtml(page.url)}
+          </a>
+        </div>
+      </div>
+      <div class="inspector-header-actions">
+        <select id="inspectorLevelFilter" class="search-input" aria-label="Filter page issues by WCAG level">
+          <option value="all" ${state.filterLevel === 'all' ? 'selected' : ''}>All Levels (${sortedIssues.length})</option>
+          <option value="A" ${state.filterLevel === 'A' ? 'selected' : ''}>WCAG A (${levelCounts.A})</option>
+          <option value="AA" ${state.filterLevel === 'AA' ? 'selected' : ''}>WCAG AA (${levelCounts.AA})</option>
+          <option value="AAA" ${state.filterLevel === 'AAA' ? 'selected' : ''}>WCAG AAA (${levelCounts.AAA})</option>
+          <option value="Best Practice" ${state.filterLevel === 'Best Practice' ? 'selected' : ''}>Best Practice (${levelCounts['Best Practice']})</option>
+        </select>
+        <button type="button" id="copyPageErrorsBtn" class="btn btn-primary btn-sm" ${errorIssues.length === 0 ? 'disabled' : ''}>
+          Copy Errors for AI (${errorIssues.length})
+        </button>
+        <button type="button" id="copyPageAllIssuesBtn" class="btn btn-secondary btn-sm" ${levelFilteredIssues.length === 0 ? 'disabled' : ''}>
+          Copy All Issues (${levelFilteredIssues.length})
+        </button>
+      </div>
     </div>
     <div class="inspector-meta">
       <span><strong>Viewport:</strong> ${escapeHtml(page.viewportLabel || page.viewport)}</span>
@@ -542,19 +612,17 @@ function renderInspectorPage() {
 
   renderDomOutline(page);
 
-  const sortedIssues = sortIssuesErrorsFirst(issues);
-
-  if (sortedIssues.length === 0) {
+  if (levelFilteredIssues.length === 0) {
     el.inspectorIssuesList.innerHTML = `
       <div class="panel">
-        <p style="margin:0;">No issues found on this page.</p>
+        <p style="margin:0;">No issues found${state.filterLevel !== 'all' ? ` for ${escapeHtml(state.filterLevel)}` : ''} on this page.</p>
       </div>
     `;
     el.inspectorIssuesList._renderedIssues = [];
     return;
   }
 
-  el.inspectorIssuesList.innerHTML = sortedIssues
+  el.inspectorIssuesList.innerHTML = levelFilteredIssues
     .map((issue, idx) => {
       const lvl = inferIssueLevel(issue);
       const wcagLabel =
@@ -613,7 +681,7 @@ function renderInspectorPage() {
     })
     .join('');
 
-  el.inspectorIssuesList._renderedIssues = sortedIssues;
+  el.inspectorIssuesList._renderedIssues = levelFilteredIssues;
 }
 
 function downloadFile(filename, content, mimeType) {
@@ -813,6 +881,7 @@ el.exportCsvBtn.addEventListener('click', exportCsv);
 el.tabSummary.addEventListener('click', () => switchView('summary'));
 el.tabInspector.addEventListener('click', () => switchView('inspector'));
 
+el.summaryLevelFilter.addEventListener('change', renderPagesStatusTable);
 el.pageSearchInput.addEventListener('input', renderPagesStatusTable);
 
 document.querySelectorAll('.sortable-th').forEach((th) => {
@@ -846,6 +915,75 @@ el.sidebarPageList.addEventListener('click', (e) => {
   state.selectedPageIndex = Number(item.dataset.pageIdx);
   renderInspectorSidebar();
   renderInspectorPage();
+});
+
+function formatIssuesForAi(page, issueList, label) {
+  const lines = [
+    `# Accessibility ${label} to Fix`,
+    `- **Page:** ${page.title || page.url} (${page.url})`,
+    `- **Viewport:** ${page.viewportLabel || page.viewport || 'desktop'}`,
+    `- **Count:** ${issueList.length}`,
+    '',
+  ];
+
+  issueList.forEach((issue, idx) => {
+    const lvl = inferIssueLevel(issue);
+    const wcagTag =
+      lvl === 'Best Practice'
+        ? `Best Practice${issue.wcagCriterion ? ` • ${issue.wcagCriterion}` : ''}`
+        : `WCAG ${lvl} • ${issue.wcagCriterion || ''}`;
+
+    lines.push(`## ${idx + 1}. [${issue.classification}] [${wcagTag}] ${issue.title}`);
+    lines.push(`- **Rule:** \`${issue.ruleId}\` (${issue.engine}${issue.viewport ? `, ${issue.viewport}` : ''})`);
+    if (issue.description) lines.push(`- **Issue:** ${issue.description}`);
+    if (issue.fixGuidance) lines.push(`- **Fix Guidance:** ${issue.fixGuidance}`);
+    lines.push(`- **CSS Selector:** \`${issue.selector || 'document'}\``);
+    if (issue.html) {
+      lines.push('- **HTML:**');
+      lines.push('```html');
+      lines.push(issue.html);
+      lines.push('```');
+    }
+    lines.push('');
+  });
+
+  return lines.join('\n');
+}
+
+el.inspectorPageHeader.addEventListener('change', (e) => {
+  const select = e.target.closest('#inspectorLevelFilter');
+  if (!select) return;
+  state.filterLevel = select.value;
+  renderInspectorPage();
+});
+
+el.inspectorPageHeader.addEventListener('click', (e) => {
+  const report = state.currentReport;
+  const page = report?.pages?.[state.selectedPageIndex];
+  if (!page) return;
+
+  const sorted = sortIssuesErrorsFirst(page.issues || []);
+  const scoped = state.filterLevel === 'all' ? sorted : sorted.filter((i) => inferIssueLevel(i) === state.filterLevel);
+
+  const copyErrorsBtn = e.target.closest('#copyPageErrorsBtn');
+  if (copyErrorsBtn) {
+    const errors = scoped.filter((i) => i.classification === 'Error');
+    if (errors.length === 0) {
+      showToast('No errors on this page');
+      return;
+    }
+    copyToClipboard(formatIssuesForAi(page, errors, 'Errors'), `${errors.length} errors for AI`);
+    return;
+  }
+
+  const copyAllBtn = e.target.closest('#copyPageAllIssuesBtn');
+  if (copyAllBtn) {
+    if (scoped.length === 0) {
+      showToast('No issues on this page');
+      return;
+    }
+    copyToClipboard(formatIssuesForAi(page, scoped, 'Issues'), `${scoped.length} issues for AI`);
+  }
 });
 
 el.inspectorIssuesList.addEventListener('click', (e) => {
