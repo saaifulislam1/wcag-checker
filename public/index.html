@@ -34,9 +34,9 @@
       <div class="control-group">
         <label for="viewportMode">Viewport</label>
         <select id="viewportMode" name="viewportMode">
-          <option value="desktop" selected>Desktop (1280×800)</option>
+          <option value="desktop">Desktop (1280×800)</option>
           <option value="mobile">Mobile (375×812)</option>
-          <option value="both">Both (Desktop + Mobile)</option>
+          <option value="both" selected>Both (Desktop + Mobile)</option>
         </select>
       </div>
 
@@ -158,7 +158,7 @@
         </div>
       </div>
 
-      <div class="panel">
+      <div id="recurringSnippetsPanel" class="panel hidden">
         <div class="panel-header">
           <div>
             <h2>Global Recurring WordPress Snippets</h2>
@@ -192,13 +192,6 @@
             <p class="panel-desc">Search, sort, and jump directly into the ARC-style Page Inspector</p>
           </div>
           <div class="table-controls">
-            <select id="summaryLevelFilter" class="search-input" aria-label="Filter pages by WCAG level">
-              <option value="all">All WCAG Levels</option>
-              <option value="A">WCAG Level A</option>
-              <option value="AA">WCAG Level AA</option>
-              <option value="AAA">WCAG Level AAA</option>
-              <option value="Best Practice">Best Practice</option>
-            </select>
             <input
               type="search"
               id="pageSearchInput"
@@ -206,6 +199,17 @@
               placeholder="Filter URL or page title..."
               aria-label="Filter pages"
             />
+          </div>
+        </div>
+        <div id="summaryFilterBar" class="summary-filter-bar">
+          <div class="inspector-filter-row" role="group" aria-label="Filter pages by WCAG level">
+            <button type="button" class="pill-btn active" data-summary-level="all">All</button>
+            <button type="button" class="pill-btn active" data-summary-level="A">WCAG A</button>
+            <button type="button" class="pill-btn active" data-summary-level="AA">WCAG AA</button>
+            <button type="button" class="pill-btn active" data-summary-level="AAA">WCAG AAA</button>
+          </div>
+          <div class="inspector-filter-row">
+            <button type="button" class="pill-btn active" data-summary-contrast="true" aria-pressed="true">Color Contrast</button>
           </div>
         </div>
         <div class="table-responsive">

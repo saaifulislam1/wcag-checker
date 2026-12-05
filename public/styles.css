@@ -352,7 +352,10 @@ body {
 
 /* Badges */
 .badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0.16rem 0.5rem;
   border-radius: 999px;
   font-size: 0.73rem;
@@ -614,6 +617,17 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+}
+
+.summary-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  padding: 0.75rem 0 1rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
 }
 
 /* DOM Outline Drawer */

@@ -9,7 +9,7 @@ const ARC_TOPICS = [
   'Document & Meta',
 ];
 
-const ALL_WCAG_LEVELS = ['A', 'AA', 'AAA', 'Best Practice'];
+const ALL_WCAG_LEVELS = ['A', 'AA', 'AAA'];
 
 const state = {
   currentReport: null,
@@ -21,6 +21,8 @@ const state = {
   selectedLevels: new Set(ALL_WCAG_LEVELS),
   filterTopic: 'all',
   includeColorContrast: true,
+  summarySelectedLevels: new Set(ALL_WCAG_LEVELS),
+  summaryIncludeColorContrast: true,
   sortField: 'errors',
   sortDirection: 'desc',
   classificationChart: null,
@@ -63,7 +65,7 @@ const el = {
   topicChartCanvas: document.getElementById('topicChart'),
   recurringCountPill: document.getElementById('recurringCountPill'),
   recurringTableBody: document.getElementById('recurringTableBody'),
-  summaryLevelFilter: document.getElementById('summaryLevelFilter'),
+  summaryFilterBar: document.getElementById('summaryFilterBar'),
   pageSearchInput: document.getElementById('pageSearchInput'),
   pagesTableBody: document.getElementById('pagesTableBody'),
 
@@ -144,6 +146,7 @@ function inferIssueLevel(issue) {
 }
 
 function matchesInspectorFilters(issue) {
+  if (issue.classification !== 'Error') return false;
   const matchLevel = state.selectedLevels.has(inferIssueLevel(issue));
   const matchContrast = state.includeColorContrast || issue.topic !== 'Color Contrast';
   return matchLevel && matchContrast;
@@ -194,17 +197,28 @@ async function fetchSavedReports(autoSelectLatest = false) {
 
     el.savedReportsSelect.innerHTML = '<option value="">-- Select a saved report --</option>';
     for (const rep of reports) {
+      const siteLabel =
+        rep.siteName ||
+        (() => {
+          try {
+            return new URL(rep.sitemapUrl).hostname.replace(/^www\./i, '');
+          } catch {
+            return '';
+          }
+        })();
       const dateStr = rep.completedAt ? new Date(rep.completedAt).toLocaleString() : rep.scanId;
       const pagesCount = rep.summary?.totalPages ?? 0;
       const score = rep.summary?.healthScore ?? '--';
       const opt = document.createElement('option');
       opt.value = rep.scanId;
-      opt.textContent = `${dateStr} • ${pagesCount} pages • ${score}% (${rep.viewportMode || 'desktop'})`;
+      opt.textContent = `${siteLabel ? `${siteLabel} • ` : ''}${dateStr} • ${pagesCount} pages • ${score}% (${rep.viewportMode || 'desktop'})`;
       el.savedReportsSelect.appendChild(opt);
     }
 
     if (autoSelectLatest && reports.length > 0 && !state.currentReport) {
       await loadReport(reports[0].scanId);
+    } else if (state.currentReport?.scanId) {
+      el.savedReportsSelect.value = state.currentReport.scanId;
     }
   } catch (err) {
     console.error('Failed to load saved reports:', err);
@@ -378,8 +392,9 @@ function getSortValue(page, field) {
   }
 }
 
-function getPageCountsForLevel(page, levelFilter) {
-  if (!levelFilter || levelFilter === 'all') {
+function getPageCountsForSummaryFilters(page) {
+  const isAllLevels = state.summarySelectedLevels.size === ALL_WCAG_LEVELS.length;
+  if (isAllLevels && state.summaryIncludeColorContrast) {
     const c = page.counts || {};
     return {
       total: c.totalIssues ?? (page.issues || []).length,
@@ -394,7 +409,8 @@ function getPageCountsForLevel(page, levelFilter) {
   let alerts = 0;
   let bestPractices = 0;
   for (const iss of page.issues || []) {
-    if (inferIssueLevel(iss) !== levelFilter) continue;
+    if (!state.summarySelectedLevels.has(inferIssueLevel(iss))) continue;
+    if (!state.summaryIncludeColorContrast && iss.topic === 'Color Contrast') continue;
     if (iss.classification === 'Error') errors += 1;
     else if (iss.classification === 'Alert') alerts += 1;
     else bestPractices += 1;
@@ -409,20 +425,38 @@ function getPageCountsForLevel(page, levelFilter) {
   };
 }
 
+function updateSummaryFilterButtons() {
+  if (!el.summaryFilterBar) return;
+  const isAll = state.summarySelectedLevels.size === ALL_WCAG_LEVELS.length;
+  el.summaryFilterBar.querySelectorAll('[data-summary-level]').forEach((btn) => {
+    const lvl = btn.dataset.summaryLevel;
+    const active = lvl === 'all' ? isAll : state.summarySelectedLevels.has(lvl);
+    btn.classList.toggle('active', active);
+  });
+  const contrastBtn = el.summaryFilterBar.querySelector('[data-summary-contrast]');
+  if (contrastBtn) {
+    contrastBtn.classList.toggle('active', state.summaryIncludeColorContrast);
+    contrastBtn.setAttribute('aria-pressed', String(state.summaryIncludeColorContrast));
+  }
+}
+
 function renderPagesStatusTable() {
   const report = state.currentReport;
   if (!report) return;
 
+  updateSummaryFilterButtons();
   const query = el.pageSearchInput.value.trim().toLowerCase();
-  const levelFilter = el.summaryLevelFilter?.value || 'all';
+  const isDefaultFilters =
+    state.summarySelectedLevels.size === ALL_WCAG_LEVELS.length && state.summaryIncludeColorContrast;
+
   const indexedPages = (report.pages || []).map((page, idx) => ({
     page,
     idx,
-    levelCounts: getPageCountsForLevel(page, levelFilter),
+    levelCounts: getPageCountsForSummaryFilters(page),
   }));
 
   const filtered = indexedPages.filter(({ page, levelCounts }) => {
-    if (levelFilter !== 'all' && levelCounts.total === 0) return false;
+    if (!isDefaultFilters && levelCounts.total === 0) return false;
     if (!query) return true;
     return (
       (page.url || '').toLowerCase().includes(query) ||
@@ -431,9 +465,9 @@ function renderPagesStatusTable() {
   });
 
   filtered.sort((a, b) => {
-    const useLevelCounts = levelFilter !== 'all' && ['errors', 'alerts', 'bestPractices'].includes(state.sortField);
-    const valA = useLevelCounts ? a.levelCounts[state.sortField] : getSortValue(a.page, state.sortField);
-    const valB = useLevelCounts ? b.levelCounts[state.sortField] : getSortValue(b.page, state.sortField);
+    const useFilteredCounts = !isDefaultFilters && ['errors', 'alerts', 'bestPractices'].includes(state.sortField);
+    const valA = useFilteredCounts ? a.levelCounts[state.sortField] : getSortValue(a.page, state.sortField);
+    const valB = useFilteredCounts ? b.levelCounts[state.sortField] : getSortValue(b.page, state.sortField);
     const cmp = typeof valA === 'string' ? valA.localeCompare(valB) : valA - valB;
     return state.sortDirection === 'asc' ? cmp : -cmp;
   });
@@ -564,16 +598,15 @@ function renderInspectorPage() {
   const c = page.counts || {};
   const issues = page.issues || [];
 
-  const sortedIssues = sortIssuesErrorsFirst(issues);
-  const filteredIssues = sortedIssues.filter(matchesInspectorFilters);
-  const errorIssues = filteredIssues.filter((i) => i.classification === 'Error');
+  const sortedErrors = sortIssuesErrorsFirst(issues).filter((i) => i.classification === 'Error');
+  const filteredIssues = sortedErrors.filter(matchesInspectorFilters);
 
   const isAllLevels = state.selectedLevels.size === ALL_WCAG_LEVELS.length;
-  const levelCounts = { A: 0, AA: 0, AAA: 0, 'Best Practice': 0 };
+  const levelCounts = { A: 0, AA: 0, AAA: 0 };
   let contrastCount = 0;
-  for (const iss of sortedIssues) {
+  for (const iss of sortedErrors) {
     const lvl = inferIssueLevel(iss);
-    levelCounts[lvl] = (levelCounts[lvl] || 0) + 1;
+    if (levelCounts[lvl] !== undefined) levelCounts[lvl] += 1;
     if (iss.topic === 'Color Contrast') contrastCount += 1;
   }
 
@@ -588,11 +621,8 @@ function renderInspectorPage() {
         </div>
       </div>
       <div class="inspector-header-actions">
-        <button type="button" id="copyPageErrorsBtn" class="btn btn-primary btn-sm" ${errorIssues.length === 0 ? 'disabled' : ''}>
-          Copy Errors for AI (${errorIssues.length})
-        </button>
-        <button type="button" id="copyPageAllIssuesBtn" class="btn btn-secondary btn-sm" ${filteredIssues.length === 0 ? 'disabled' : ''}>
-          Copy All Issues (${filteredIssues.length})
+        <button type="button" id="copyPageErrorsBtn" class="btn btn-primary btn-sm" ${filteredIssues.length === 0 ? 'disabled' : ''}>
+          Copy Errors for AI (${filteredIssues.length})
         </button>
       </div>
     </div>
@@ -605,11 +635,10 @@ function renderInspectorPage() {
     </div>
     <div class="inspector-filter-bar">
       <div class="inspector-filter-row" role="group" aria-label="Filter by WCAG level">
-        <button type="button" class="pill-btn ${isAllLevels ? 'active' : ''}" data-level="all">All (${sortedIssues.length})</button>
+        <button type="button" class="pill-btn ${isAllLevels ? 'active' : ''}" data-level="all">All (${sortedErrors.length})</button>
         <button type="button" class="pill-btn ${state.selectedLevels.has('A') ? 'active' : ''}" data-level="A">WCAG A (${levelCounts.A})</button>
         <button type="button" class="pill-btn ${state.selectedLevels.has('AA') ? 'active' : ''}" data-level="AA">WCAG AA (${levelCounts.AA})</button>
         <button type="button" class="pill-btn ${state.selectedLevels.has('AAA') ? 'active' : ''}" data-level="AAA">WCAG AAA (${levelCounts.AAA})</button>
-        <button type="button" class="pill-btn ${state.selectedLevels.has('Best Practice') ? 'active' : ''}" data-level="Best Practice">Best Practice (${levelCounts['Best Practice']})</button>
       </div>
       <div class="inspector-filter-row">
         <button type="button" class="pill-btn ${state.includeColorContrast ? 'active' : ''}" data-contrast-toggle="true" aria-pressed="${state.includeColorContrast}">Color Contrast (${contrastCount})</button>
@@ -788,19 +817,83 @@ function exportCsv() {
   downloadFile(`${report.scanId || 'wcag-arc-report'}.csv`, rows.join('\n'), 'text/csv;charset=utf-8;');
 }
 
+function attachScanStream(scanId) {
+  if (state.eventSource) {
+    state.eventSource.close();
+    state.eventSource = null;
+  }
+
+  state.currentScanId = scanId;
+  setScanningUI(true);
+
+  const es = new EventSource(`/api/scan/${encodeURIComponent(scanId)}/stream`);
+  state.eventSource = es;
+
+  es.addEventListener('progress', (evt) => {
+    const payload = JSON.parse(evt.data);
+    const total = payload.totalUrls || 0;
+    const current = payload.currentIndex || 0;
+    const pct = total > 0 ? Math.round((current / total) * 100) : 5;
+
+    el.progressStatusText.textContent = payload.message || payload.status || 'Scanning...';
+    el.progressCountText.textContent = total > 0 ? `${current} / ${total} (${pct}%)` : 'Discovering...';
+    el.progressBarFill.style.width = `${pct}%`;
+    el.progressBarTrack.setAttribute('aria-valuenow', String(pct));
+    el.progressUrlText.textContent = payload.currentUrl || '';
+  });
+
+  es.addEventListener('complete', async (evt) => {
+    const payload = JSON.parse(evt.data);
+    es.close();
+    state.eventSource = null;
+    setScanningUI(false);
+    await fetchSavedReports(false);
+
+    if (!state.currentReport) {
+      showToast(payload.message || 'Audit complete!');
+      await loadReport(payload.scanId);
+    } else {
+      showToast('Background audit complete! Select it from Saved Reports.');
+    }
+  });
+
+  es.addEventListener('scan_error', (evt) => {
+    const payload = JSON.parse(evt.data);
+    es.close();
+    state.eventSource = null;
+    setScanningUI(false);
+    showToast(`Audit error: ${payload.error || 'Unknown error'}`);
+  });
+
+  es.onerror = () => {
+    if (es.readyState === EventSource.CLOSED) {
+      setScanningUI(false);
+    }
+  };
+}
+
+async function reconnectActiveScan() {
+  try {
+    const res = await fetch('/api/scans/active');
+    if (!res.ok) return;
+    const data = await res.json();
+    const active = (data.activeScans || [])[0];
+    if (active?.scanId) {
+      attachScanStream(active.scanId);
+    }
+  } catch {
+    // Ignore reconnect errors
+  }
+}
+
 // Event Listeners
 el.scanForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const sitemapUrl = el.sitemapUrl.value.trim();
   const viewportMode = el.viewportMode.value;
 
-  if (state.eventSource) {
-    state.eventSource.close();
-    state.eventSource = null;
-  }
-
   setScanningUI(true);
-  el.progressStatusText.textContent = 'Starting multi-engine audit...';
+  el.progressStatusText.textContent = 'Starting background audit...';
   el.progressCountText.textContent = '0 / 0';
   el.progressBarFill.style.width = '0%';
   el.progressBarTrack.setAttribute('aria-valuenow', '0');
@@ -815,46 +908,7 @@ el.scanForm.addEventListener('submit', async (e) => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
-    state.currentScanId = data.scanId;
-    const es = new EventSource(`/api/scan/${encodeURIComponent(data.scanId)}/stream`);
-    state.eventSource = es;
-
-    es.addEventListener('progress', (evt) => {
-      const payload = JSON.parse(evt.data);
-      const total = payload.totalUrls || 0;
-      const current = payload.currentIndex || 0;
-      const pct = total > 0 ? Math.round((current / total) * 100) : 5;
-
-      el.progressStatusText.textContent = payload.message || payload.status || 'Scanning...';
-      el.progressCountText.textContent = total > 0 ? `${current} / ${total} (${pct}%)` : 'Discovering...';
-      el.progressBarFill.style.width = `${pct}%`;
-      el.progressBarTrack.setAttribute('aria-valuenow', String(pct));
-      el.progressUrlText.textContent = payload.currentUrl || '';
-    });
-
-    es.addEventListener('complete', async (evt) => {
-      const payload = JSON.parse(evt.data);
-      es.close();
-      state.eventSource = null;
-      setScanningUI(false);
-      showToast(payload.message || 'Audit complete!');
-      await fetchSavedReports(false);
-      await loadReport(payload.scanId);
-    });
-
-    es.addEventListener('scan_error', (evt) => {
-      const payload = JSON.parse(evt.data);
-      es.close();
-      state.eventSource = null;
-      setScanningUI(false);
-      showToast(`Audit error: ${payload.error || 'Unknown error'}`);
-    });
-
-    es.onerror = () => {
-      if (es.readyState === EventSource.CLOSED) {
-        setScanningUI(false);
-      }
-    };
+    attachScanStream(data.scanId);
   } catch (err) {
     setScanningUI(false);
     showToast(`Failed to start scan: ${err.message}`);
@@ -889,7 +943,27 @@ el.exportCsvBtn.addEventListener('click', exportCsv);
 el.tabSummary.addEventListener('click', () => switchView('summary'));
 el.tabInspector.addEventListener('click', () => switchView('inspector'));
 
-el.summaryLevelFilter.addEventListener('change', renderPagesStatusTable);
+el.summaryFilterBar.addEventListener('click', (e) => {
+  const levelBtn = e.target.closest('[data-summary-level]');
+  if (levelBtn) {
+    const lvl = levelBtn.dataset.summaryLevel;
+    if (lvl === 'all') {
+      state.summarySelectedLevels = new Set(ALL_WCAG_LEVELS);
+    } else if (state.summarySelectedLevels.has(lvl)) {
+      state.summarySelectedLevels.delete(lvl);
+    } else {
+      state.summarySelectedLevels.add(lvl);
+    }
+    renderPagesStatusTable();
+    return;
+  }
+
+  const contrastBtn = e.target.closest('[data-summary-contrast]');
+  if (contrastBtn) {
+    state.summaryIncludeColorContrast = !state.summaryIncludeColorContrast;
+    renderPagesStatusTable();
+  }
+});
 el.pageSearchInput.addEventListener('input', renderPagesStatusTable);
 
 document.querySelectorAll('.sortable-th').forEach((th) => {
@@ -1025,3 +1099,4 @@ el.inspectorIssuesList.addEventListener('click', (e) => {
 
 // Initialize on load
 fetchSavedReports(true);
+reconnectActiveScan();

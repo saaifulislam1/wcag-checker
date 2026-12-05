@@ -712,7 +712,7 @@ function mergeViewportResults(vpResults, viewportMode) {
 export async function runAudit({
   scanId,
   sitemapUrl = DEFAULT_SITEMAP_URL,
-  viewportMode = 'desktop',
+  viewportMode = 'both',
   onProgress,
   signal,
 }) {

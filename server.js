@@ -50,12 +50,13 @@ function broadcastScanEvent(scanId, eventName, data) {
  * Start a background WCAG audit and return { scanId }.
  */
 app.post('/api/scan', (req, res) => {
-  const { sitemapUrl = DEFAULT_SITEMAP_URL, viewportMode = 'desktop' } = req.body || {};
+  const { sitemapUrl = DEFAULT_SITEMAP_URL, viewportMode = 'both' } = req.body || {};
   const trimmedUrl = String(sitemapUrl || DEFAULT_SITEMAP_URL).trim();
 
+  let parsedUrl;
   try {
-    const parsed = new URL(trimmedUrl);
-    if (!['http:', 'https:'].includes(parsed.protocol)) {
+    parsedUrl = new URL(trimmedUrl);
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
       return res.status(400).json({ error: 'Sitemap URL must use http or https protocol.' });
     }
   } catch {
@@ -66,7 +67,9 @@ app.post('/api/scan', (req, res) => {
     ? viewportMode
     : 'desktop';
 
-  const scanId = `scan-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
+  const siteName = parsedUrl.hostname.replace(/^www\./i, '');
+  const siteSlug = siteName.replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'site';
+  const scanId = `${siteSlug}-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
   const abortController = new AbortController();
 
   activeScans.set(scanId, {
@@ -100,6 +103,7 @@ app.post('/api/scan', (req, res) => {
       });
 
       const reportPath = path.join(DATA_DIR, `${scanId}.json`);
+      report.siteName = siteName;
       await fs.writeFile(reportPath, JSON.stringify(report, null, 2), 'utf-8');
 
       const scan = activeScans.get(scanId);
@@ -203,6 +207,20 @@ app.get('/api/scan/:scanId/stream', async (req, res) => {
 });
 
 /**
+ * GET /api/scans/active
+ * Return currently running background scan IDs.
+ */
+app.get('/api/scans/active', (_req, res) => {
+  const running = [];
+  for (const [scanId, scan] of activeScans.entries()) {
+    if (scan.status === 'running') {
+      running.push({ scanId, lastEvent: scan.lastEvent?.data || null });
+    }
+  }
+  res.json({ activeScans: running });
+});
+
+/**
  * GET /api/reports
  * List all saved audit reports from data/ sorted newest-first.
  */
@@ -219,6 +237,9 @@ app.get('/api/reports', async (_req, res) => {
         const parsed = JSON.parse(raw);
         reports.push({
           scanId: parsed.scanId || file.replace(/\.json$/, ''),
+          siteName: parsed.siteName || (() => {
+            try { return new URL(parsed.sitemapUrl).hostname.replace(/^www\./i, ''); } catch { return ''; }
+          })(),
           sitemapUrl: parsed.sitemapUrl,
           resolvedSitemapUrl: parsed.resolvedSitemapUrl,
           viewportMode: parsed.viewportMode,
