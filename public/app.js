@@ -176,6 +176,11 @@ function switchView(viewName) {
   }
   state.activeView = viewName;
 
+  const isViewingReport = viewName === 'summary' || viewName === 'inspector';
+  el.tabSummary.classList.toggle('hidden', !isViewingReport);
+  el.tabInspector.classList.toggle('hidden', !isViewingReport);
+  el.reportActionsGroup.classList.toggle('hidden', !isViewingReport);
+
   el.tabNewAudit.classList.toggle('active', viewName === 'new-audit');
   el.tabReports.classList.toggle('active', viewName === 'reports');
   el.tabSummary.classList.toggle('active', viewName === 'summary');
@@ -976,8 +981,12 @@ el.exportJsonBtn.addEventListener('click', () => {
 
 el.exportCsvBtn.addEventListener('click', exportCsv);
 
-el.tabNewAudit.addEventListener('click', () => switchView('new-audit'));
+el.tabNewAudit.addEventListener('click', () => {
+  state.currentReport = null;
+  switchView('new-audit');
+});
 el.tabReports.addEventListener('click', () => {
+  state.currentReport = null;
   fetchSavedReports();
   switchView('reports');
 });
