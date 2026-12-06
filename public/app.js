@@ -546,6 +546,14 @@ function renderPagesStatusTable() {
     .join('');
 }
 
+function getFilteredErrorCount(page) {
+  const isAllLevels = state.selectedLevels.size === ALL_WCAG_LEVELS.length;
+  if (isAllLevels && state.includeColorContrast) {
+    return page.counts?.errors ?? 0;
+  }
+  return (page.issues || []).filter(matchesInspectorFilters).length;
+}
+
 function renderInspectorSidebar() {
   const report = state.currentReport;
   if (!report) return;
@@ -554,9 +562,9 @@ function renderInspectorSidebar() {
   const errorsOnly = el.errorsOnlyToggle.checked;
 
   const items = (report.pages || [])
-    .map((page, idx) => ({ page, idx }))
-    .filter(({ page }) => {
-      if (errorsOnly && (page.counts?.errors || 0) === 0 && !page.error) return false;
+    .map((page, idx) => ({ page, idx, errCount: getFilteredErrorCount(page) }))
+    .filter(({ page, errCount }) => {
+      if (errorsOnly && errCount === 0 && !page.error) return false;
       if (!query) return true;
       return (
         (page.url || '').toLowerCase().includes(query) ||
@@ -570,8 +578,7 @@ function renderInspectorSidebar() {
   }
 
   el.sidebarPageList.innerHTML = items
-    .map(({ page, idx }) => {
-      const errCount = page.counts?.errors ?? 0;
+    .map(({ page, idx, errCount }) => {
       const badgeClass = page.error ? 'cls-error' : errCount > 0 ? 'cls-error' : 'cls-clean';
       const badgeLabel = page.error ? 'ERR' : `${errCount} err`;
       const activeClass = idx === state.selectedPageIndex ? 'active' : '';
@@ -1093,6 +1100,7 @@ el.inspectorPageHeader.addEventListener('click', (e) => {
     } else {
       state.selectedLevels.add(lvl);
     }
+    renderInspectorSidebar();
     renderInspectorPage();
     return;
   }
@@ -1100,6 +1108,7 @@ el.inspectorPageHeader.addEventListener('click', (e) => {
   const contrastBtn = e.target.closest('[data-contrast-toggle]');
   if (contrastBtn) {
     state.includeColorContrast = !state.includeColorContrast;
+    renderInspectorSidebar();
     renderInspectorPage();
     return;
   }
