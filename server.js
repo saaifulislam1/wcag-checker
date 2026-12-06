@@ -9,7 +9,7 @@ import { DEFAULT_SITEMAP_URL, runAudit } from './crawler.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
+const INITIAL_PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = path.join(__dirname, 'data');
 
@@ -283,6 +283,23 @@ app.get('/api/reports/:scanId', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`WCAG Accessibility Audit Dashboard running at http://localhost:${PORT}`);
-});
+function startServer(port, attemptsLeft = 20) {
+  const server = app.listen(port, () => {
+    const address = server.address();
+    const activePort = typeof address === 'object' && address ? address.port : port;
+    console.log(`WCAG Accessibility Audit Dashboard running at http://localhost:${activePort}`);
+  });
+
+  server.once('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      const nextPort = attemptsLeft > 0 ? port + 1 : 0;
+      console.warn(`Port ${port} is busy, trying ${nextPort === 0 ? 'an available port' : `port ${nextPort}`}...`);
+      startServer(nextPort, attemptsLeft - 1);
+      return;
+    }
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
+
+startServer(INITIAL_PORT);
