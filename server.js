@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_SITEMAP_URL, runAudit } from './crawler.js';
+import { DEFAULT_SITEMAP_URL, buildReportSummary, recrawlSingleUrl, runAudit } from './crawler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -280,6 +280,58 @@ app.get('/api/reports/:scanId', async (req, res) => {
       return res.status(404).json({ error: 'Report not found.' });
     }
     res.status(500).json({ error: err.message || 'Failed to read report.' });
+  }
+});
+
+/**
+ * POST /api/reports/:scanId/recrawl-page
+ * Recrawl a single page in an existing saved report, update its summary, and persist to disk.
+ */
+app.post('/api/reports/:scanId/recrawl-page', async (req, res) => {
+  const { scanId } = req.params;
+  if (!isValidScanId(scanId)) {
+    return res.status(400).json({ error: 'Invalid scanId.' });
+  }
+
+  const { pageIndex, url } = req.body || {};
+  const reportPath = path.join(DATA_DIR, `${scanId}.json`);
+
+  try {
+    const raw = await fs.readFile(reportPath, 'utf-8');
+    const report = JSON.parse(raw);
+    const pages = Array.isArray(report.pages) ? report.pages : [];
+
+    let targetIdx =
+      Number.isInteger(pageIndex) && pageIndex >= 0 && pageIndex < pages.length
+        ? pageIndex
+        : -1;
+    if (targetIdx === -1 || (url && pages[targetIdx]?.url !== url)) {
+      targetIdx = pages.findIndex((p) => p.url === url);
+    }
+
+    if (targetIdx === -1) {
+      return res.status(404).json({ error: 'Target page not found in report.' });
+    }
+
+    const targetUrl = pages[targetIdx].url;
+    const updatedPage = await recrawlSingleUrl(targetUrl, report.viewportMode || 'both');
+    pages[targetIdx] = updatedPage;
+    report.pages = pages;
+    report.summary = buildReportSummary(pages);
+    report.lastRecrawledAt = updatedPage.recrawledAt;
+
+    await fs.writeFile(reportPath, JSON.stringify(report, null, 2), 'utf-8');
+
+    return res.json({
+      page: updatedPage,
+      pageIndex: targetIdx,
+      summary: report.summary,
+    });
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      return res.status(404).json({ error: 'Report not found.' });
+    }
+    return res.status(500).json({ error: err.message || 'Failed to recrawl page.' });
   }
 });
 

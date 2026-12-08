@@ -709,6 +709,44 @@ function mergeViewportResults(vpResults, viewportMode) {
   };
 }
 
+function getSelectedViewports(viewportMode) {
+  return viewportMode === 'both'
+    ? [VIEWPORTS.desktop, VIEWPORTS.mobile]
+    : viewportMode === 'mobile'
+      ? [VIEWPORTS.mobile]
+      : [VIEWPORTS.desktop];
+}
+
+async function launchAuditBrowser() {
+  return puppeteer.launch({
+    headless: true,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-gpu',
+    ],
+  });
+}
+
+export async function recrawlSingleUrl(url, viewportMode = 'both') {
+  const selectedViewports = getSelectedViewports(viewportMode);
+  const browser = await launchAuditBrowser();
+
+  try {
+    const vpResults = [];
+    for (const vp of selectedViewports) {
+      const res = await auditSinglePage(browser, url, vp);
+      vpResults.push(res);
+    }
+    const merged = mergeViewportResults(vpResults, viewportMode);
+    merged.recrawledAt = new Date().toISOString();
+    return merged;
+  } finally {
+    await browser.close().catch(() => {});
+  }
+}
+
 export async function runAudit({
   scanId,
   sitemapUrl = DEFAULT_SITEMAP_URL,
@@ -747,12 +785,7 @@ export async function runAudit({
     throw new Error(`No URLs discovered in sitemap: ${resolvedSitemapUrl}`);
   }
 
-  const selectedViewports =
-    viewportMode === 'both'
-      ? [VIEWPORTS.desktop, VIEWPORTS.mobile]
-      : viewportMode === 'mobile'
-        ? [VIEWPORTS.mobile]
-        : [VIEWPORTS.desktop];
+  const selectedViewports = getSelectedViewports(viewportMode);
 
   const totalUrls = urls.length;
   emit({
@@ -764,15 +797,7 @@ export async function runAudit({
     message: `Discovered ${totalUrls} unique URLs (${selectedViewports.map((v) => v.name).join(' + ')}). Launching multi-engine runner...`,
   });
 
-  const browser = await puppeteer.launch({
-    headless: true,
-    args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      '--disable-gpu',
-    ],
-  });
+  const browser = await launchAuditBrowser();
 
   const pages = [];
 

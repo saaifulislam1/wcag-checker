@@ -20,6 +20,7 @@ const state = {
   filterClassification: 'all',
   selectedLevels: new Set(ALL_WCAG_LEVELS),
   filterTopic: 'all',
+  recrawlingPageIndex: null,
 };
 
 const el = {
@@ -143,6 +144,19 @@ function sortIssuesErrorsFirst(issues) {
   });
 }
 
+function syncUrlHash() {
+  const params = new URLSearchParams();
+  params.set('view', state.activeView);
+  if (state.activeView === 'inspector' && state.currentReport?.scanId) {
+    params.set('scanId', state.currentReport.scanId);
+    params.set('page', String(state.selectedPageIndex));
+  }
+  const nextHash = `#${params.toString()}`;
+  if (window.location.hash !== nextHash) {
+    history.replaceState(null, '', nextHash);
+  }
+}
+
 function switchView(viewName) {
   if (viewName === 'inspector' && !state.currentReport) {
     viewName = 'reports';
@@ -160,6 +174,8 @@ function switchView(viewName) {
   el.viewNewAudit.classList.toggle('hidden', viewName !== 'new-audit');
   el.viewReports.classList.toggle('hidden', viewName !== 'reports');
   el.viewInspector.classList.toggle('hidden', viewName !== 'inspector');
+
+  syncUrlHash();
 }
 
 function setScanningUI(isScanning) {
@@ -221,14 +237,16 @@ async function fetchSavedReports() {
   }
 }
 
-async function loadReport(scanId, targetView = 'inspector') {
+async function loadReport(scanId, targetView = 'inspector', targetPageIndex = 0) {
   if (!scanId) return;
   try {
     const res = await fetch(`/api/reports/${encodeURIComponent(scanId)}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const report = await res.json();
     state.currentReport = report;
-    state.selectedPageIndex = 0;
+    const totalPages = report.pages?.length || 0;
+    const parsedIdx = Number.isInteger(targetPageIndex) ? targetPageIndex : 0;
+    state.selectedPageIndex = totalPages > 0 ? Math.max(0, Math.min(parsedIdx, totalPages - 1)) : 0;
     state.filterClassification = 'all';
     state.selectedLevels = new Set(ALL_WCAG_LEVELS);
     state.filterTopic = 'all';
@@ -241,8 +259,10 @@ async function loadReport(scanId, targetView = 'inspector') {
     state.activeView = targetView;
     renderReport();
     fetchSavedReports();
+    return true;
   } catch (err) {
     showToast(`Failed to load report: ${err.message}`);
+    return false;
   }
 }
 
@@ -275,6 +295,16 @@ function getFilteredErrorCount(page) {
   return (page.issues || []).filter(matchesInspectorFilters).length;
 }
 
+function getRelativeUrl(rawUrl) {
+  if (!rawUrl) return '/';
+  try {
+    const parsed = new URL(rawUrl);
+    return `${parsed.pathname || '/'}${parsed.search}${parsed.hash}`;
+  } catch {
+    return rawUrl;
+  }
+}
+
 function renderInspectorSidebar() {
   const report = state.currentReport;
   if (!report) return;
@@ -304,10 +334,12 @@ function renderInspectorSidebar() {
       const badgeLabel = page.error ? 'ERR' : `${errCount} err`;
       const activeClass = idx === state.selectedPageIndex ? 'active' : '';
 
+      const relativeUrl = getRelativeUrl(page.url);
+
       return `
         <li class="sidebar-page-item ${activeClass}" data-page-idx="${idx}" tabindex="0">
           <div class="sidebar-item-top">
-            <span>${escapeHtml((page.title || 'Untitled').slice(0, 36))}</span>
+            <span style="overflow-wrap:anywhere;">${escapeHtml(relativeUrl)}</span>
             <span class="badge ${badgeClass}">${badgeLabel}</span>
           </div>
           <div class="sidebar-item-url">${escapeHtml(page.viewport || 'desktop')} • ${escapeHtml(page.url)}</div>
@@ -385,7 +417,10 @@ function renderInspectorPage() {
           </a>
         </div>
       </div>
-      <div class="inspector-header-actions">
+      <div class="inspector-header-actions" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+        <button type="button" id="recrawlPageBtn" class="btn btn-secondary btn-sm" ${state.recrawlingPageIndex === state.selectedPageIndex ? 'disabled' : ''}>
+          ${state.recrawlingPageIndex === state.selectedPageIndex ? 'Recrawling...' : 'Recrawl Page'}
+        </button>
         <button type="button" id="copyPageErrorsBtn" class="btn btn-primary btn-sm" ${filteredIssues.length === 0 ? 'disabled' : ''}>
           Copy Errors for AI (${filteredIssues.length})
         </button>
@@ -397,6 +432,7 @@ function renderInspectorPage() {
       <span><strong>Load Time:</strong> ${page.loadTimeMs ?? 0} ms</span>
       <span><strong>Passes:</strong> ${c.passes ?? 0}</span>
       <span><strong>Engines:</strong> axe (${c.byEngine?.['axe-core'] ?? 0}), HTMLCS (${c.byEngine?.HTMLCS ?? 0}), Structural (${c.byEngine?.Structural ?? 0})</span>
+      ${page.recrawledAt ? `<span><strong>Recrawled:</strong> ${escapeHtml(new Date(page.recrawledAt).toLocaleString())}</span>` : ''}
     </div>
     <div class="inspector-filter-bar">
       <div class="inspector-filter-row" role="group" aria-label="Filter by WCAG level">
@@ -722,6 +758,7 @@ el.sidebarPageList.addEventListener('click', (e) => {
   const item = e.target.closest('.sidebar-page-item');
   if (!item || item.dataset.pageIdx === undefined) return;
   state.selectedPageIndex = Number(item.dataset.pageIdx);
+  syncUrlHash();
   renderInspectorSidebar();
   renderInspectorPage();
 });
@@ -784,6 +821,12 @@ el.inspectorPageHeader.addEventListener('click', (e) => {
   const page = report?.pages?.[state.selectedPageIndex];
   if (!page) return;
 
+  const recrawlBtn = e.target.closest('#recrawlPageBtn');
+  if (recrawlBtn) {
+    recrawlCurrentPage();
+    return;
+  }
+
   const sorted = sortIssuesErrorsFirst(page.issues || []);
   const scoped = sorted.filter(matchesInspectorFilters);
 
@@ -823,7 +866,62 @@ el.inspectorIssuesList.addEventListener('click', (e) => {
   }
 });
 
+async function recrawlCurrentPage() {
+  const report = state.currentReport;
+  const pageIdx = state.selectedPageIndex;
+  const page = report?.pages?.[pageIdx];
+  if (!report || !page || state.recrawlingPageIndex !== null) return;
+
+  state.recrawlingPageIndex = pageIdx;
+  renderInspectorPage();
+  showToast(`Recrawling ${getRelativeUrl(page.url)}...`);
+
+  try {
+    const res = await fetch(`/api/reports/${encodeURIComponent(report.scanId)}/recrawl-page`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pageIndex: pageIdx, url: page.url }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+    report.pages[data.pageIndex] = data.page;
+    report.summary = data.summary;
+    state.recrawlingPageIndex = null;
+
+    renderInspectorSidebar();
+    renderInspectorPage();
+    fetchSavedReports();
+    showToast(`Recrawl complete: ${data.page.counts?.errors ?? 0} error(s) found.`);
+  } catch (err) {
+    state.recrawlingPageIndex = null;
+    renderInspectorPage();
+    showToast(`Recrawl failed: ${err.message}`);
+  }
+}
+
+async function initApp() {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const savedView = params.get('view');
+  const savedScanId = params.get('scanId');
+  const savedPage = Number.parseInt(params.get('page') || '0', 10);
+
+  if (savedView === 'inspector' && savedScanId) {
+    const loaded = await loadReport(savedScanId, 'inspector', Number.isNaN(savedPage) ? 0 : savedPage);
+    if (!loaded) {
+      switchView('reports');
+      fetchSavedReports();
+    }
+  } else if (savedView === 'reports') {
+    switchView('reports');
+    fetchSavedReports();
+  } else {
+    switchView('new-audit');
+    fetchSavedReports();
+  }
+
+  reconnectActiveScan();
+}
+
 // Initialize on load
-switchView('new-audit');
-fetchSavedReports();
-reconnectActiveScan();
+initApp();
