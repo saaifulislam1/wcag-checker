@@ -735,6 +735,7 @@ h4 {
 
 /* DOM Outline Drawer */
 .outline-drawer {
+  margin-top: 2.5rem;
   padding: 1.5rem;
 }
 
@@ -888,7 +889,8 @@ h4 {
 
 .issue-summary::before {
   content: '▸';
-  font-size: 1.0625rem;
+  font-size: 1.5rem;
+  line-height: 1;
   color: var(--clr-blue);
   transition: transform 0.15s ease;
 }
