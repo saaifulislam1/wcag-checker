@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ARC-Depth Multi-Engine WCAG 2.2 Accessibility Auditor</title>
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -41,11 +40,8 @@
       <button type="button" class="tab-btn" data-view="reports" id="tabReports">
         Previous Reports (<span id="reportsCountBadge">0</span>)
       </button>
-      <button type="button" class="tab-btn hidden" data-view="summary" id="tabSummary">
-        View A: Executive Summary
-      </button>
       <button type="button" class="tab-btn hidden" data-view="inspector" id="tabInspector">
-        View B: Page-by-Page Inspector
+        Page-by-Page Summary
       </button>
 
       <div id="reportActionsGroup" class="report-actions-group hidden">
@@ -112,7 +108,7 @@
         <div class="panel-header">
           <div>
             <h2>Previous Audit Reports</h2>
-            <p class="panel-desc">Select any saved report to inspect its Executive Summary (View A) and Page-by-Page Inspector (View B)</p>
+            <p class="panel-desc">Select any saved report to inspect its Page-by-Page Summary</p>
           </div>
         </div>
         <div class="table-responsive">
@@ -134,137 +130,8 @@
       </div>
     </section>
 
-    <!-- VIEW A: EXECUTIVE SUMMARY -->
-    <section id="viewSummary" class="view-section hidden" aria-label="Executive Summary">
-      <div class="kpi-grid kpi-grid-5">
-        <article class="kpi-card">
-          <div class="kpi-label">Accessibility Health Score</div>
-          <div class="kpi-value" id="kpiHealthScore">--%</div>
-          <div class="kpi-sub" id="kpiHealthSub">Weighted pass ratio</div>
-        </article>
-
-        <article class="kpi-card">
-          <div class="kpi-label">Pages Scanned vs. Clean</div>
-          <div class="kpi-value" id="kpiPagesRatio">0 / 0</div>
-          <div class="kpi-sub" id="kpiPagesSub">Zero-error pages</div>
-        </article>
-
-        <article class="kpi-card kpi-border-error">
-          <div class="kpi-label">Total Errors</div>
-          <div class="kpi-value text-error" id="kpiErrors">0</div>
-          <div class="kpi-sub">Confirmed WCAG failures</div>
-        </article>
-
-        <article class="kpi-card kpi-border-alert">
-          <div class="kpi-label">Total Alerts</div>
-          <div class="kpi-value text-alert" id="kpiAlerts">0</div>
-          <div class="kpi-sub">Manual review needed</div>
-        </article>
-
-        <article class="kpi-card kpi-border-bp">
-          <div class="kpi-label">Best Practices</div>
-          <div class="kpi-value text-bp" id="kpiBestPractices">0</div>
-          <div class="kpi-sub">Recommended improvements</div>
-        </article>
-      </div>
-
-      <div class="charts-grid">
-        <div class="panel chart-panel">
-          <div class="panel-header">
-            <h2>Breakdown by Classification</h2>
-          </div>
-          <div class="chart-wrap">
-            <canvas id="classificationChart"></canvas>
-          </div>
-        </div>
-
-        <div class="panel chart-panel">
-          <div class="panel-header">
-            <h2>Issues Grouped by ARC Topic</h2>
-          </div>
-          <div class="chart-wrap">
-            <canvas id="topicChart"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <div id="recurringSnippetsPanel" class="panel hidden">
-        <div class="panel-header">
-          <div>
-            <h2>Global Recurring WordPress Snippets</h2>
-            <p class="panel-desc">Identical failing HTML snippets or CSS selectors appearing across multiple pages</p>
-          </div>
-          <span class="count-pill" id="recurringCountPill">0</span>
-        </div>
-        <div class="table-responsive">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Rule ID</th>
-                <th>Engine</th>
-                <th>Classification</th>
-                <th>Topic</th>
-                <th>Pages Affected</th>
-                <th>Occurrences</th>
-                <th>CSS Selector</th>
-                <th>HTML Snippet</th>
-              </tr>
-            </thead>
-            <tbody id="recurringTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-header">
-          <div>
-            <h2>Page-by-Page Quick Status</h2>
-            <p class="panel-desc">Search, sort, and jump directly into the ARC-style Page Inspector</p>
-          </div>
-          <div class="table-controls">
-            <input
-              type="search"
-              id="pageSearchInput"
-              class="search-input"
-              placeholder="Filter URL or page title..."
-              aria-label="Filter pages"
-            />
-          </div>
-        </div>
-        <div id="summaryFilterBar" class="summary-filter-bar">
-          <div class="inspector-filter-row" role="group" aria-label="Filter pages by WCAG level">
-            <button type="button" class="pill-btn active" data-summary-level="all">All</button>
-            <button type="button" class="pill-btn active" data-summary-level="A">WCAG A</button>
-            <button type="button" class="pill-btn active" data-summary-level="AA">WCAG AA</button>
-            <button type="button" class="pill-btn active" data-summary-level="AAA">WCAG AAA</button>
-          </div>
-          <div class="inspector-filter-row">
-            <button type="button" class="pill-btn active" data-summary-contrast="true" aria-pressed="true">Color Contrast</button>
-          </div>
-        </div>
-        <div class="table-responsive">
-          <table class="data-table sortable">
-            <thead>
-              <tr>
-                <th data-sort="url" class="sortable-th">URL &amp; Title</th>
-                <th data-sort="viewport" class="sortable-th">Viewport</th>
-                <th data-sort="httpStatus" class="sortable-th">HTTP</th>
-                <th data-sort="loadTimeMs" class="sortable-th">Load Time</th>
-                <th data-sort="errors" class="sortable-th">Errors</th>
-                <th data-sort="alerts" class="sortable-th">Alerts</th>
-                <th data-sort="bestPractices" class="sortable-th">Best Practices</th>
-                <th data-sort="passes" class="sortable-th">Passes</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="pagesTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- VIEW B: PAGE-BY-PAGE DETAILED INSPECTOR -->
-    <section id="viewInspector" class="view-section hidden" aria-label="Page-by-Page Detailed Inspector">
+    <!-- PAGE-BY-PAGE SUMMARY / DETAILED INSPECTOR -->
+    <section id="viewInspector" class="view-section hidden" aria-label="Page-by-Page Summary">
       <div class="inspector-layout">
         <aside class="inspector-sidebar panel" aria-label="Page selector">
           <div class="sidebar-controls">

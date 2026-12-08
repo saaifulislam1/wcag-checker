@@ -20,13 +20,6 @@ const state = {
   filterClassification: 'all',
   selectedLevels: new Set(ALL_WCAG_LEVELS),
   filterTopic: 'all',
-  includeColorContrast: true,
-  summarySelectedLevels: new Set(ALL_WCAG_LEVELS),
-  summaryIncludeColorContrast: true,
-  sortField: 'errors',
-  sortDirection: 'desc',
-  classificationChart: null,
-  topicChart: null,
 };
 
 const el = {
@@ -48,31 +41,13 @@ const el = {
   tabNewAudit: document.getElementById('tabNewAudit'),
   tabReports: document.getElementById('tabReports'),
   reportsCountBadge: document.getElementById('reportsCountBadge'),
-  tabSummary: document.getElementById('tabSummary'),
   tabInspector: document.getElementById('tabInspector'),
   reportActionsGroup: document.getElementById('reportActionsGroup'),
   reportMetaBadge: document.getElementById('reportMetaBadge'),
   viewNewAudit: document.getElementById('viewNewAudit'),
   viewReports: document.getElementById('viewReports'),
   savedReportsTableBody: document.getElementById('savedReportsTableBody'),
-  viewSummary: document.getElementById('viewSummary'),
   viewInspector: document.getElementById('viewInspector'),
-
-  kpiHealthScore: document.getElementById('kpiHealthScore'),
-  kpiHealthSub: document.getElementById('kpiHealthSub'),
-  kpiPagesRatio: document.getElementById('kpiPagesRatio'),
-  kpiPagesSub: document.getElementById('kpiPagesSub'),
-  kpiErrors: document.getElementById('kpiErrors'),
-  kpiAlerts: document.getElementById('kpiAlerts'),
-  kpiBestPractices: document.getElementById('kpiBestPractices'),
-
-  classificationChartCanvas: document.getElementById('classificationChart'),
-  topicChartCanvas: document.getElementById('topicChart'),
-  recurringCountPill: document.getElementById('recurringCountPill'),
-  recurringTableBody: document.getElementById('recurringTableBody'),
-  summaryFilterBar: document.getElementById('summaryFilterBar'),
-  pageSearchInput: document.getElementById('pageSearchInput'),
-  pagesTableBody: document.getElementById('pagesTableBody'),
 
   sidebarSearchInput: document.getElementById('sidebarSearchInput'),
   errorsOnlyToggle: document.getElementById('errorsOnlyToggle'),
@@ -152,9 +127,7 @@ function inferIssueLevel(issue) {
 
 function matchesInspectorFilters(issue) {
   if (issue.classification !== 'Error') return false;
-  const matchLevel = state.selectedLevels.has(inferIssueLevel(issue));
-  const matchContrast = state.includeColorContrast || issue.topic !== 'Color Contrast';
-  return matchLevel && matchContrast;
+  return state.selectedLevels.has(inferIssueLevel(issue));
 }
 
 function sortIssuesErrorsFirst(issues) {
@@ -171,24 +144,21 @@ function sortIssuesErrorsFirst(issues) {
 }
 
 function switchView(viewName) {
-  if ((viewName === 'summary' || viewName === 'inspector') && !state.currentReport) {
+  if (viewName === 'inspector' && !state.currentReport) {
     viewName = 'reports';
   }
   state.activeView = viewName;
 
-  const isViewingReport = viewName === 'summary' || viewName === 'inspector';
-  el.tabSummary.classList.toggle('hidden', !isViewingReport);
+  const isViewingReport = viewName === 'inspector';
   el.tabInspector.classList.toggle('hidden', !isViewingReport);
   el.reportActionsGroup.classList.toggle('hidden', !isViewingReport);
 
   el.tabNewAudit.classList.toggle('active', viewName === 'new-audit');
   el.tabReports.classList.toggle('active', viewName === 'reports');
-  el.tabSummary.classList.toggle('active', viewName === 'summary');
   el.tabInspector.classList.toggle('active', viewName === 'inspector');
 
   el.viewNewAudit.classList.toggle('hidden', viewName !== 'new-audit');
   el.viewReports.classList.toggle('hidden', viewName !== 'reports');
-  el.viewSummary.classList.toggle('hidden', viewName !== 'summary');
   el.viewInspector.classList.toggle('hidden', viewName !== 'inspector');
 }
 
@@ -251,7 +221,7 @@ async function fetchSavedReports() {
   }
 }
 
-async function loadReport(scanId, targetView = 'summary') {
+async function loadReport(scanId, targetView = 'inspector') {
   if (!scanId) return;
   try {
     const res = await fetch(`/api/reports/${encodeURIComponent(scanId)}`);
@@ -262,9 +232,7 @@ async function loadReport(scanId, targetView = 'summary') {
     state.filterClassification = 'all';
     state.selectedLevels = new Set(ALL_WCAG_LEVELS);
     state.filterTopic = 'all';
-    state.includeColorContrast = true;
 
-    el.tabSummary.classList.remove('hidden');
     el.tabInspector.classList.remove('hidden');
     el.reportActionsGroup.classList.remove('hidden');
     el.exportJsonBtn.disabled = false;
@@ -294,261 +262,14 @@ function renderReport() {
   const completedStr = report.completedAt ? new Date(report.completedAt).toLocaleString() : '';
   el.reportMetaBadge.textContent = `${siteLabel ? `${siteLabel} • ` : ''}${report.viewportMode?.toUpperCase() || 'BOTH'} • ${completedStr}`;
 
-  renderExecutiveSummary(report);
   renderInspectorSidebar();
   renderInspectorPage();
   switchView(state.activeView);
 }
 
-function renderExecutiveSummary(report) {
-  const s = report.summary || {};
-
-  el.kpiHealthScore.textContent = `${s.healthScore ?? 0}%`;
-  el.kpiHealthScore.style.color =
-    s.healthScore >= 85 ? 'var(--pass)' : s.healthScore >= 60 ? 'var(--alert)' : 'var(--error)';
-  el.kpiHealthSub.textContent = `${s.totalPasses ?? 0} passed checks across ${s.auditedPages ?? 0} audited pages`;
-
-  el.kpiPagesRatio.textContent = `${s.cleanPages ?? 0} / ${s.totalPages ?? 0}`;
-  el.kpiPagesSub.textContent =
-    s.errorPages > 0
-      ? `${s.cleanPages ?? 0} clean • ${s.errorPages} failed to load`
-      : `${s.cleanPages ?? 0} clean pages with 0 errors`;
-
-  el.kpiErrors.textContent = s.totalErrors ?? 0;
-  el.kpiAlerts.textContent = s.totalAlerts ?? 0;
-  el.kpiBestPractices.textContent = s.totalBestPractices ?? 0;
-
-  renderCharts(s);
-  renderRecurringSnippets(s.recurringSnippets || []);
-  renderPagesStatusTable();
-}
-
-function renderCharts(summary) {
-  if (typeof Chart === 'undefined') return;
-
-  if (state.classificationChart) state.classificationChart.destroy();
-  state.classificationChart = new Chart(el.classificationChartCanvas, {
-    type: 'doughnut',
-    data: {
-      labels: ['Errors', 'Alerts (Manual Review)', 'Best Practices'],
-      datasets: [
-        {
-          data: [
-            summary.totalErrors || 0,
-            summary.totalAlerts || 0,
-            summary.totalBestPractices || 0,
-          ],
-          backgroundColor: ['#b91c1c', '#d97706', '#0284c7'],
-          borderWidth: 2,
-          borderColor: '#ffffff',
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { position: 'bottom' } },
-    },
-  });
-
-  const topicTotals = summary.topicTotals || {};
-  const sortedTopics = Object.entries(topicTotals)
-    .sort((a, b) => b[1] - a[1]);
-
-  if (state.topicChart) state.topicChart.destroy();
-  state.topicChart = new Chart(el.topicChartCanvas, {
-    type: 'bar',
-    data: {
-      labels: sortedTopics.map(([topic]) => topic),
-      datasets: [
-        {
-          label: 'Total Issues',
-          data: sortedTopics.map(([, count]) => count),
-          backgroundColor: '#1d4ed8',
-          borderRadius: 6,
-        },
-      ],
-    },
-    options: {
-      indexAxis: 'y',
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { beginAtZero: true, ticks: { precision: 0 } },
-      },
-    },
-  });
-}
-
-function renderRecurringSnippets(snippets) {
-  el.recurringCountPill.textContent = snippets.length;
-
-  if (snippets.length === 0) {
-    el.recurringTableBody.innerHTML =
-      '<tr><td colspan="8">No recurring failing snippets detected across multiple pages.</td></tr>';
-    return;
-  }
-
-  el.recurringTableBody.innerHTML = snippets
-    .map(
-      (item) => `
-      <tr>
-        <td><code>${escapeHtml(item.ruleId)}</code></td>
-        <td><span class="badge ${engineBadgeClass(item.engine)}">${escapeHtml(item.engine)}</span></td>
-        <td><span class="badge ${classificationBadgeClass(item.classification)}">${escapeHtml(item.classification)}</span></td>
-        <td>${escapeHtml(item.topic)}</td>
-        <td><strong>${item.pagesCount}</strong> page(s)</td>
-        <td>${item.occurrences}</td>
-        <td><span class="code-inline">${escapeHtml(item.selector || 'N/A')}</span></td>
-        <td><span class="code-inline">${escapeHtml((item.html || '').slice(0, 160))}</span></td>
-      </tr>
-    `
-    )
-    .join('');
-}
-
-function getSortValue(page, field) {
-  switch (field) {
-    case 'url':
-      return page.url || '';
-    case 'viewport':
-      return page.viewport || '';
-    case 'httpStatus':
-      return page.httpStatus ?? 0;
-    case 'loadTimeMs':
-      return page.loadTimeMs ?? 0;
-    case 'errors':
-      return page.counts?.errors ?? 0;
-    case 'alerts':
-      return page.counts?.alerts ?? 0;
-    case 'bestPractices':
-      return page.counts?.bestPractices ?? 0;
-    case 'passes':
-      return page.counts?.passes ?? 0;
-    default:
-      return 0;
-  }
-}
-
-function getPageCountsForSummaryFilters(page) {
-  const isAllLevels = state.summarySelectedLevels.size === ALL_WCAG_LEVELS.length;
-  if (isAllLevels && state.summaryIncludeColorContrast) {
-    const c = page.counts || {};
-    return {
-      total: c.totalIssues ?? (page.issues || []).length,
-      errors: c.errors || 0,
-      alerts: c.alerts || 0,
-      bestPractices: c.bestPractices || 0,
-      passes: c.passes || 0,
-    };
-  }
-
-  let errors = 0;
-  let alerts = 0;
-  let bestPractices = 0;
-  for (const iss of page.issues || []) {
-    if (!state.summarySelectedLevels.has(inferIssueLevel(iss))) continue;
-    if (!state.summaryIncludeColorContrast && iss.topic === 'Color Contrast') continue;
-    if (iss.classification === 'Error') errors += 1;
-    else if (iss.classification === 'Alert') alerts += 1;
-    else bestPractices += 1;
-  }
-
-  return {
-    total: errors + alerts + bestPractices,
-    errors,
-    alerts,
-    bestPractices,
-    passes: page.counts?.passes || 0,
-  };
-}
-
-function updateSummaryFilterButtons() {
-  if (!el.summaryFilterBar) return;
-  const isAll = state.summarySelectedLevels.size === ALL_WCAG_LEVELS.length;
-  el.summaryFilterBar.querySelectorAll('[data-summary-level]').forEach((btn) => {
-    const lvl = btn.dataset.summaryLevel;
-    const active = lvl === 'all' ? isAll : state.summarySelectedLevels.has(lvl);
-    btn.classList.toggle('active', active);
-  });
-  const contrastBtn = el.summaryFilterBar.querySelector('[data-summary-contrast]');
-  if (contrastBtn) {
-    contrastBtn.classList.toggle('active', state.summaryIncludeColorContrast);
-    contrastBtn.setAttribute('aria-pressed', String(state.summaryIncludeColorContrast));
-  }
-}
-
-function renderPagesStatusTable() {
-  const report = state.currentReport;
-  if (!report) return;
-
-  updateSummaryFilterButtons();
-  const query = el.pageSearchInput.value.trim().toLowerCase();
-  const isDefaultFilters =
-    state.summarySelectedLevels.size === ALL_WCAG_LEVELS.length && state.summaryIncludeColorContrast;
-
-  const indexedPages = (report.pages || []).map((page, idx) => ({
-    page,
-    idx,
-    levelCounts: getPageCountsForSummaryFilters(page),
-  }));
-
-  const filtered = indexedPages.filter(({ page, levelCounts }) => {
-    if (!isDefaultFilters && levelCounts.total === 0) return false;
-    if (!query) return true;
-    return (
-      (page.url || '').toLowerCase().includes(query) ||
-      (page.title || '').toLowerCase().includes(query)
-    );
-  });
-
-  filtered.sort((a, b) => {
-    const useFilteredCounts = !isDefaultFilters && ['errors', 'alerts', 'bestPractices'].includes(state.sortField);
-    const valA = useFilteredCounts ? a.levelCounts[state.sortField] : getSortValue(a.page, state.sortField);
-    const valB = useFilteredCounts ? b.levelCounts[state.sortField] : getSortValue(b.page, state.sortField);
-    const cmp = typeof valA === 'string' ? valA.localeCompare(valB) : valA - valB;
-    return state.sortDirection === 'asc' ? cmp : -cmp;
-  });
-
-  if (filtered.length === 0) {
-    el.pagesTableBody.innerHTML = '<tr><td colspan="9">No matching pages found.</td></tr>';
-    return;
-  }
-
-  el.pagesTableBody.innerHTML = filtered
-    .map(({ page, idx, levelCounts: c }) => {
-      const statusBadge = page.error
-        ? `<span class="badge cls-error" title="${escapeHtml(page.error)}">Error</span>`
-        : `<span class="badge cls-clean">${escapeHtml(page.httpStatus ?? 'OK')}</span>`;
-
-      return `
-        <tr>
-          <td>
-            <div class="url-cell-title">${escapeHtml(page.title || page.url)}</div>
-            <div class="url-cell-link">${escapeHtml(page.url)}</div>
-          </td>
-          <td>${escapeHtml(page.viewport || 'desktop')}</td>
-          <td>${statusBadge}</td>
-          <td>${page.loadTimeMs ?? 0} ms</td>
-          <td><span class="badge ${c.errors ? 'cls-error' : ''}">${c.errors || 0}</span></td>
-          <td><span class="badge ${c.alerts ? 'cls-alert' : ''}">${c.alerts || 0}</span></td>
-          <td><span class="badge ${c.bestPractices ? 'cls-bp' : ''}">${c.bestPractices || 0}</span></td>
-          <td>${c.passes || 0}</td>
-          <td>
-            <button type="button" class="btn btn-secondary btn-sm view-details-btn" data-page-idx="${idx}">
-              View Details
-            </button>
-          </td>
-        </tr>
-      `;
-    })
-    .join('');
-}
-
 function getFilteredErrorCount(page) {
   const isAllLevels = state.selectedLevels.size === ALL_WCAG_LEVELS.length;
-  if (isAllLevels && state.includeColorContrast) {
+  if (isAllLevels) {
     return page.counts?.errors ?? 0;
   }
   return (page.issues || []).filter(matchesInspectorFilters).length;
@@ -649,11 +370,9 @@ function renderInspectorPage() {
 
   const isAllLevels = state.selectedLevels.size === ALL_WCAG_LEVELS.length;
   const levelCounts = { A: 0, AA: 0, AAA: 0 };
-  let contrastCount = 0;
   for (const iss of sortedErrors) {
     const lvl = inferIssueLevel(iss);
     if (levelCounts[lvl] !== undefined) levelCounts[lvl] += 1;
-    if (iss.topic === 'Color Contrast') contrastCount += 1;
   }
 
   el.inspectorPageHeader.innerHTML = `
@@ -682,12 +401,9 @@ function renderInspectorPage() {
     <div class="inspector-filter-bar">
       <div class="inspector-filter-row" role="group" aria-label="Filter by WCAG level">
         <button type="button" class="pill-btn ${isAllLevels ? 'active' : ''}" data-level="all">All (${sortedErrors.length})</button>
-        <button type="button" class="pill-btn ${state.selectedLevels.has('A') ? 'active' : ''}" data-level="A">WCAG A (${levelCounts.A})</button>
-        <button type="button" class="pill-btn ${state.selectedLevels.has('AA') ? 'active' : ''}" data-level="AA">WCAG AA (${levelCounts.AA})</button>
-        <button type="button" class="pill-btn ${state.selectedLevels.has('AAA') ? 'active' : ''}" data-level="AAA">WCAG AAA (${levelCounts.AAA})</button>
-      </div>
-      <div class="inspector-filter-row">
-        <button type="button" class="pill-btn ${state.includeColorContrast ? 'active' : ''}" data-contrast-toggle="true" aria-pressed="${state.includeColorContrast}">Color Contrast (${contrastCount})</button>
+        <button type="button" class="pill-btn ${!isAllLevels && state.selectedLevels.has('A') ? 'active' : ''}" data-level="A">WCAG A (${levelCounts.A})</button>
+        <button type="button" class="pill-btn ${!isAllLevels && state.selectedLevels.has('AA') ? 'active' : ''}" data-level="AA">WCAG AA (${levelCounts.AA})</button>
+        <button type="button" class="pill-btn ${!isAllLevels && state.selectedLevels.has('AAA') ? 'active' : ''}" data-level="AAA">WCAG AAA (${levelCounts.AAA})</button>
       </div>
     </div>
     ${page.error ? `<p class="fix-summary" style="margin-top:0.75rem;">Page error: ${escapeHtml(page.error)}</p>` : ''}
@@ -897,7 +613,7 @@ function attachScanStream(scanId) {
 
     if (!state.currentReport && state.activeView === 'new-audit') {
       showToast(payload.message || 'Audit complete!');
-      await loadReport(payload.scanId, 'summary');
+      await loadReport(payload.scanId, 'inspector');
     } else {
       showToast('Background audit complete! Open it from Previous Reports.');
     }
@@ -974,7 +690,7 @@ el.cancelAuditBtn.addEventListener('click', async () => {
 el.savedReportsTableBody.addEventListener('click', (e) => {
   const btn = e.target.closest('.open-report-btn');
   if (!btn) return;
-  loadReport(btn.dataset.scanId, 'summary');
+  loadReport(btn.dataset.scanId, 'inspector');
 });
 
 el.exportJsonBtn.addEventListener('click', () => {
@@ -997,53 +713,7 @@ el.tabReports.addEventListener('click', () => {
   fetchSavedReports();
   switchView('reports');
 });
-el.tabSummary.addEventListener('click', () => switchView('summary'));
 el.tabInspector.addEventListener('click', () => switchView('inspector'));
-
-el.summaryFilterBar.addEventListener('click', (e) => {
-  const levelBtn = e.target.closest('[data-summary-level]');
-  if (levelBtn) {
-    const lvl = levelBtn.dataset.summaryLevel;
-    if (lvl === 'all') {
-      state.summarySelectedLevels = new Set(ALL_WCAG_LEVELS);
-    } else if (state.summarySelectedLevels.has(lvl)) {
-      state.summarySelectedLevels.delete(lvl);
-    } else {
-      state.summarySelectedLevels.add(lvl);
-    }
-    renderPagesStatusTable();
-    return;
-  }
-
-  const contrastBtn = e.target.closest('[data-summary-contrast]');
-  if (contrastBtn) {
-    state.summaryIncludeColorContrast = !state.summaryIncludeColorContrast;
-    renderPagesStatusTable();
-  }
-});
-el.pageSearchInput.addEventListener('input', renderPagesStatusTable);
-
-document.querySelectorAll('.sortable-th').forEach((th) => {
-  th.addEventListener('click', () => {
-    const field = th.dataset.sort;
-    if (state.sortField === field) {
-      state.sortDirection = state.sortDirection === 'asc' ? 'desc' : 'asc';
-    } else {
-      state.sortField = field;
-      state.sortDirection = field === 'url' ? 'asc' : 'desc';
-    }
-    renderPagesStatusTable();
-  });
-});
-
-el.pagesTableBody.addEventListener('click', (e) => {
-  const btn = e.target.closest('.view-details-btn');
-  if (!btn) return;
-  state.selectedPageIndex = Number(btn.dataset.pageIdx);
-  renderInspectorSidebar();
-  renderInspectorPage();
-  switchView('inspector');
-});
 
 el.sidebarSearchInput.addEventListener('input', renderInspectorSidebar);
 el.errorsOnlyToggle.addEventListener('change', renderInspectorSidebar);
@@ -1095,19 +765,16 @@ el.inspectorPageHeader.addEventListener('click', (e) => {
     const lvl = levelBtn.dataset.level;
     if (lvl === 'all') {
       state.selectedLevels = new Set(ALL_WCAG_LEVELS);
+    } else if (state.selectedLevels.size === ALL_WCAG_LEVELS.length) {
+      state.selectedLevels = new Set([lvl]);
     } else if (state.selectedLevels.has(lvl)) {
       state.selectedLevels.delete(lvl);
+      if (state.selectedLevels.size === 0) {
+        state.selectedLevels = new Set(ALL_WCAG_LEVELS);
+      }
     } else {
       state.selectedLevels.add(lvl);
     }
-    renderInspectorSidebar();
-    renderInspectorPage();
-    return;
-  }
-
-  const contrastBtn = e.target.closest('[data-contrast-toggle]');
-  if (contrastBtn) {
-    state.includeColorContrast = !state.includeColorContrast;
     renderInspectorSidebar();
     renderInspectorPage();
     return;
