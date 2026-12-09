@@ -50,7 +50,7 @@ function broadcastScanEvent(scanId, eventName, data) {
  * Start a background WCAG audit and return { scanId }.
  */
 app.post('/api/scan', (req, res) => {
-  const { sitemapUrl = DEFAULT_SITEMAP_URL, viewportMode = 'both' } = req.body || {};
+  const { sitemapUrl = DEFAULT_SITEMAP_URL } = req.body || {};
   const trimmedUrl = String(sitemapUrl || DEFAULT_SITEMAP_URL).trim();
 
   let parsedUrl;
@@ -63,9 +63,7 @@ app.post('/api/scan', (req, res) => {
     return res.status(400).json({ error: 'Invalid sitemap URL provided.' });
   }
 
-  const validViewport = ['desktop', 'mobile', 'both'].includes(viewportMode)
-    ? viewportMode
-    : 'desktop';
+  const validViewport = 'all';
 
   const siteName = parsedUrl.hostname.replace(/^www\./i, '');
   const siteSlug = siteName.replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'site';
@@ -314,7 +312,7 @@ app.post('/api/reports/:scanId/recrawl-page', async (req, res) => {
     }
 
     const targetUrl = pages[targetIdx].url;
-    const updatedPage = await recrawlSingleUrl(targetUrl, report.viewportMode || 'both');
+    const updatedPage = await recrawlSingleUrl(targetUrl);
     pages[targetIdx] = updatedPage;
     report.pages = pages;
     report.summary = buildReportSummary(pages);

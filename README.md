@@ -6,7 +6,7 @@ A full-site accessibility crawler and **Page-by-Page Summary** dashboard powered
 
 ## 1. Standards & Criteria Checked
 
-Every discovered page from a sitemap (or sitemap index) is audited against:
+Every discovered page from a sitemap (or sitemap index) is audited against the [W3C](https://www.w3.org/) Web Content Accessibility Guidelines:
 
 - **WCAG 2.0** (Levels **A**, **AA**, **AAA**)
 - **WCAG 2.1** (Levels **A**, **AA**, **AAA**)
@@ -32,7 +32,7 @@ And classified as:
 
 ## 2. How We Check (3-Layer Audit Engine)
 
-Each URL is rendered in a real headless browser via Puppeteer (at **Desktop `1280×800`**, **Mobile `375×812`**, or **Both**) and evaluated through three complementary engines:
+Each URL is rendered in a real headless browser via Puppeteer across **Desktop (`1280×800`)**, **Tablet (`768×1024`)**, and **Mobile (`375×812`)** viewports and evaluated through three complementary engines:
 
 ### Layer A — `axe-core` (`@axe-core/puppeteer`)
 Runs `AxePuppeteer` with the following rule tags:
@@ -101,9 +101,9 @@ Issues across all three engines are normalized, deduplicated by `(selector, wcag
    ```
 
 ### Using the Dashboard
-1. On **Start Full Audit**, enter a sitemap URL (e.g. `https://example.com/sitemap_index.xml`), choose a viewport (**Desktop**, **Mobile**, or **Both**), and click **Start Full Audit**.
+1. On **Start Full Audit**, enter a sitemap URL (e.g. `https://example.com/sitemap_index.xml`) and click **Start Full Audit** (every page is automatically audited across Desktop, Tablet, and Mobile).
 2. Audits run in the background with live SSE progress. You can switch to **Previous Reports** anytime to open past scans stored in `data/`.
-3. In **Page-by-Page Summary**, select any page from the left sidebar, filter errors by **All**, **WCAG A**, **WCAG AA**, or **WCAG AAA**, inspect the DOM Outline (Heading Tree & ARIA Landmarks), copy errors for AI remediation, or export the full report as **JSON** or **CSV**.
+3. In **Page-by-Page Summary**, select any page from the left sidebar, filter errors by **WCAG A**, **WCAG AA**, or **WCAG AAA**, recrawl an individual page, copy errors for AI remediation, or export the full report as **JSON** or **CSV**.
 
 ---
 

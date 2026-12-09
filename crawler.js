@@ -4,6 +4,7 @@ import { XMLParser } from 'fast-xml-parser';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runCustomChecks } from './custom-checks.js';
+import { getW3cReferenceUrl } from './wcag-references.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -70,6 +71,14 @@ export const VIEWPORTS = {
     height: 800,
     isMobile: false,
     hasTouch: false,
+  },
+  tablet: {
+    name: 'tablet',
+    label: 'Tablet (768×1024)',
+    width: 768,
+    height: 1024,
+    isMobile: true,
+    hasTouch: true,
   },
   mobile: {
     name: 'mobile',
@@ -275,7 +284,7 @@ function normalizeAxeResults(axeResults) {
           title: item.help || item.id,
           description: item.description || '',
           fixGuidance: node.failureSummary || item.help || '',
-          helpUrl: item.helpUrl || '',
+          helpUrl: item.helpUrl || getW3cReferenceUrl(wcagCriterion),
           selector: selector || 'document',
           html: node.html || '',
         });
@@ -688,8 +697,8 @@ function mergeViewportResults(vpResults, viewportMode) {
   return {
     url: primary.url,
     title: primary.title,
-    viewport: viewportMode === 'both' ? 'desktop + mobile' : primary.viewport,
-    viewportLabel: viewportMode === 'both' ? 'Desktop (1280×800) + Mobile (375×812)' : primary.viewportLabel,
+    viewport: 'desktop + tablet + mobile',
+    viewportLabel: 'Desktop (1280×800) + Tablet (768×1024) + Mobile (375×812)',
     httpStatus: primary.httpStatus,
     loadTimeMs: Math.max(...vpResults.map((r) => r.loadTimeMs || 0)),
     timestamp: primary.timestamp,
@@ -709,12 +718,8 @@ function mergeViewportResults(vpResults, viewportMode) {
   };
 }
 
-function getSelectedViewports(viewportMode) {
-  return viewportMode === 'both'
-    ? [VIEWPORTS.desktop, VIEWPORTS.mobile]
-    : viewportMode === 'mobile'
-      ? [VIEWPORTS.mobile]
-      : [VIEWPORTS.desktop];
+function getSelectedViewports() {
+  return [VIEWPORTS.desktop, VIEWPORTS.tablet, VIEWPORTS.mobile];
 }
 
 async function launchAuditBrowser() {
@@ -729,8 +734,8 @@ async function launchAuditBrowser() {
   });
 }
 
-export async function recrawlSingleUrl(url, viewportMode = 'both') {
-  const selectedViewports = getSelectedViewports(viewportMode);
+export async function recrawlSingleUrl(url, viewportMode = 'all') {
+  const selectedViewports = getSelectedViewports();
   const browser = await launchAuditBrowser();
 
   try {
@@ -750,7 +755,7 @@ export async function recrawlSingleUrl(url, viewportMode = 'both') {
 export async function runAudit({
   scanId,
   sitemapUrl = DEFAULT_SITEMAP_URL,
-  viewportMode = 'both',
+  viewportMode = 'all',
   onProgress,
   signal,
 }) {
@@ -785,7 +790,7 @@ export async function runAudit({
     throw new Error(`No URLs discovered in sitemap: ${resolvedSitemapUrl}`);
   }
 
-  const selectedViewports = getSelectedViewports(viewportMode);
+  const selectedViewports = getSelectedViewports();
 
   const totalUrls = urls.length;
   emit({

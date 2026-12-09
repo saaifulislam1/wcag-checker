@@ -9,8 +9,6 @@ const ARC_TOPICS = [
   'Document & Meta',
 ];
 
-const ALL_WCAG_LEVELS = ['A', 'AA', 'AAA'];
-
 const state = {
   currentReport: null,
   currentScanId: null,
@@ -18,7 +16,7 @@ const state = {
   activeView: 'new-audit',
   selectedPageIndex: 0,
   filterClassification: 'all',
-  selectedLevels: new Set(ALL_WCAG_LEVELS),
+  selectedLevel: 'A',
   filterTopic: 'all',
   recrawlingPageIndex: null,
 };
@@ -26,7 +24,6 @@ const state = {
 const el = {
   scanForm: document.getElementById('scanForm'),
   sitemapUrl: document.getElementById('sitemapUrl'),
-  viewportMode: document.getElementById('viewportMode'),
   startAuditBtn: document.getElementById('startAuditBtn'),
   cancelAuditBtn: document.getElementById('cancelAuditBtn'),
   exportJsonBtn: document.getElementById('exportJsonBtn'),
@@ -51,12 +48,11 @@ const el = {
   viewInspector: document.getElementById('viewInspector'),
 
   sidebarSearchInput: document.getElementById('sidebarSearchInput'),
+  sidebarDomainHeading: document.getElementById('sidebarDomainHeading'),
   errorsOnlyToggle: document.getElementById('errorsOnlyToggle'),
+  sidebarPageCount: document.getElementById('sidebarPageCount'),
   sidebarPageList: document.getElementById('sidebarPageList'),
   inspectorPageHeader: document.getElementById('inspectorPageHeader'),
-  outlineSummaryCounts: document.getElementById('outlineSummaryCounts'),
-  headingTreeList: document.getElementById('headingTreeList'),
-  landmarkMapList: document.getElementById('landmarkMapList'),
 
   inspectorIssuesList: document.getElementById('inspectorIssuesList'),
 
@@ -126,9 +122,117 @@ function inferIssueLevel(issue) {
   return 'AA';
 }
 
+const WCAG_UNDERSTANDING_SLUGS = {
+  '1.1.1': 'non-text-content',
+  '1.2.1': 'audio-only-and-video-only-prerecorded',
+  '1.2.2': 'captions-prerecorded',
+  '1.2.3': 'audio-description-or-media-alternative-prerecorded',
+  '1.2.4': 'captions-live',
+  '1.2.5': 'audio-description-prerecorded',
+  '1.2.6': 'sign-language-prerecorded',
+  '1.2.7': 'extended-audio-description-prerecorded',
+  '1.2.8': 'media-alternative-prerecorded',
+  '1.2.9': 'audio-only-live',
+  '1.3.1': 'info-and-relationships',
+  '1.3.2': 'meaningful-sequence',
+  '1.3.3': 'sensory-characteristics',
+  '1.3.4': 'orientation',
+  '1.3.5': 'identify-input-purpose',
+  '1.3.6': 'identify-purpose',
+  '1.4.1': 'use-of-color',
+  '1.4.2': 'audio-control',
+  '1.4.3': 'contrast-minimum',
+  '1.4.4': 'resize-text',
+  '1.4.5': 'images-of-text',
+  '1.4.6': 'contrast-enhanced',
+  '1.4.7': 'low-or-no-background-audio',
+  '1.4.8': 'visual-presentation',
+  '1.4.9': 'images-of-text-no-exception',
+  '1.4.10': 'reflow',
+  '1.4.11': 'non-text-contrast',
+  '1.4.12': 'text-spacing',
+  '1.4.13': 'content-on-hover-or-focus',
+  '2.1.1': 'keyboard',
+  '2.1.2': 'no-keyboard-trap',
+  '2.1.3': 'keyboard-no-exception',
+  '2.1.4': 'character-key-shortcuts',
+  '2.2.1': 'timing-adjustable',
+  '2.2.2': 'pause-stop-hide',
+  '2.2.3': 'no-timing',
+  '2.2.4': 'interruptions',
+  '2.2.5': 're-authenticating',
+  '2.2.6': 'timeouts',
+  '2.3.1': 'three-flashes-or-below-threshold',
+  '2.3.2': 'three-flashes',
+  '2.3.3': 'animation-from-interactions',
+  '2.4.1': 'bypass-blocks',
+  '2.4.2': 'page-titled',
+  '2.4.3': 'focus-order',
+  '2.4.4': 'link-purpose-in-context',
+  '2.4.5': 'multiple-ways',
+  '2.4.6': 'headings-and-labels',
+  '2.4.7': 'focus-visible',
+  '2.4.8': 'location',
+  '2.4.9': 'link-purpose-link-only',
+  '2.4.10': 'section-headings',
+  '2.4.11': 'focus-not-obscured-minimum',
+  '2.4.12': 'focus-not-obscured-enhanced',
+  '2.4.13': 'focus-appearance',
+  '2.5.1': 'pointer-gestures',
+  '2.5.2': 'pointer-cancellation',
+  '2.5.3': 'label-in-name',
+  '2.5.4': 'motion-actuation',
+  '2.5.5': 'target-size-enhanced',
+  '2.5.6': 'concurrent-input-mechanisms',
+  '2.5.7': 'dragging-movements',
+  '2.5.8': 'target-size-minimum',
+  '3.1.1': 'language-of-page',
+  '3.1.2': 'language-of-parts',
+  '3.1.3': 'unusual-words',
+  '3.1.4': 'abbreviations',
+  '3.1.5': 'reading-level',
+  '3.1.6': 'pronunciation',
+  '3.2.1': 'on-focus',
+  '3.2.2': 'on-input',
+  '3.2.3': 'consistent-navigation',
+  '3.2.4': 'consistent-identification',
+  '3.2.5': 'change-on-request',
+  '3.2.6': 'consistent-help',
+  '3.3.1': 'error-identification',
+  '3.3.2': 'labels-or-instructions',
+  '3.3.3': 'error-suggestion',
+  '3.3.4': 'error-prevention-legal-financial-data',
+  '3.3.5': 'help',
+  '3.3.6': 'error-prevention-all',
+  '3.3.7': 'redundant-entry',
+  '3.3.8': 'accessible-authentication-minimum',
+  '3.3.9': 'accessible-authentication-enhanced',
+  '4.1.1': 'parsing',
+  '4.1.2': 'name-role-value',
+  '4.1.3': 'status-messages',
+};
+
+function getW3cReferenceUrl(wcagCriterion) {
+  const match = String(wcagCriterion || '').match(/\b(\d+\.\d+\.\d+)\b/);
+  if (match) {
+    const slug = WCAG_UNDERSTANDING_SLUGS[match[1]];
+    if (slug) {
+      return `https://www.w3.org/WAI/WCAG22/Understanding/${slug}.html`;
+    }
+  }
+  return 'https://www.w3.org/WAI/WCAG22/quickref/';
+}
+
+function getIssueReferences(issue) {
+  const w3cUrl = getW3cReferenceUrl(issue.wcagCriterion);
+  const rawHelp = String(issue.helpUrl || '').trim();
+  const engineDocUrl = rawHelp && rawHelp !== 'https://www.w3.org/' ? rawHelp : w3cUrl;
+  return { engineDocUrl, w3cUrl };
+}
+
 function matchesInspectorFilters(issue) {
   if (issue.classification !== 'Error') return false;
-  return state.selectedLevels.has(inferIssueLevel(issue));
+  return inferIssueLevel(issue) === state.selectedLevel;
 }
 
 function sortIssuesErrorsFirst(issues) {
@@ -219,7 +323,6 @@ async function fetchSavedReports() {
           <tr>
             <td><strong>${escapeHtml(siteLabel)}</strong></td>
             <td>${escapeHtml(dateStr)}</td>
-            <td>${escapeHtml(rep.viewportMode || 'desktop')}</td>
             <td>${pagesCount}</td>
             <td>${score}%</td>
             <td><span class="badge ${errors > 0 ? 'cls-error' : 'cls-clean'}">${errors}</span></td>
@@ -248,7 +351,7 @@ async function loadReport(scanId, targetView = 'inspector', targetPageIndex = 0)
     const parsedIdx = Number.isInteger(targetPageIndex) ? targetPageIndex : 0;
     state.selectedPageIndex = totalPages > 0 ? Math.max(0, Math.min(parsedIdx, totalPages - 1)) : 0;
     state.filterClassification = 'all';
-    state.selectedLevels = new Set(ALL_WCAG_LEVELS);
+    state.selectedLevel = 'A';
     state.filterTopic = 'all';
 
     el.tabInspector.classList.remove('hidden');
@@ -266,21 +369,22 @@ async function loadReport(scanId, targetView = 'inspector', targetPageIndex = 0)
   }
 }
 
+function getReportSiteLabel(report) {
+  if (!report) return '';
+  if (report.siteName) return report.siteName;
+  try {
+    return new URL(report.sitemapUrl).hostname.replace(/^www\./i, '');
+  } catch {
+    return '';
+  }
+}
+
 function renderReport() {
   const report = state.currentReport;
   if (!report) return;
 
-  const siteLabel =
-    report.siteName ||
-    (() => {
-      try {
-        return new URL(report.sitemapUrl).hostname.replace(/^www\./i, '');
-      } catch {
-        return '';
-      }
-    })();
   const completedStr = report.completedAt ? new Date(report.completedAt).toLocaleString() : '';
-  el.reportMetaBadge.textContent = `${siteLabel ? `${siteLabel} • ` : ''}${report.viewportMode?.toUpperCase() || 'BOTH'} • ${completedStr}`;
+  el.reportMetaBadge.textContent = completedStr;
 
   renderInspectorSidebar();
   renderInspectorPage();
@@ -288,10 +392,6 @@ function renderReport() {
 }
 
 function getFilteredErrorCount(page) {
-  const isAllLevels = state.selectedLevels.size === ALL_WCAG_LEVELS.length;
-  if (isAllLevels) {
-    return page.counts?.errors ?? 0;
-  }
   return (page.issues || []).filter(matchesInspectorFilters).length;
 }
 
@@ -309,10 +409,15 @@ function renderInspectorSidebar() {
   const report = state.currentReport;
   if (!report) return;
 
+  if (el.sidebarDomainHeading) {
+    el.sidebarDomainHeading.textContent = getReportSiteLabel(report);
+  }
+
   const query = el.sidebarSearchInput.value.trim().toLowerCase();
   const errorsOnly = el.errorsOnlyToggle.checked;
 
-  const items = (report.pages || [])
+  const allPages = report.pages || [];
+  const items = allPages
     .map((page, idx) => ({ page, idx, errCount: getFilteredErrorCount(page) }))
     .filter(({ page, errCount }) => {
       if (errorsOnly && errCount === 0 && !page.error) return false;
@@ -322,6 +427,10 @@ function renderInspectorSidebar() {
         (page.title || '').toLowerCase().includes(query)
       );
     });
+
+  if (el.sidebarPageCount) {
+    el.sidebarPageCount.textContent = `Showing ${items.length} of ${allPages.length} page${allPages.length === 1 ? '' : 's'}`;
+  }
 
   if (items.length === 0) {
     el.sidebarPageList.innerHTML = '<li class="sidebar-page-item">No pages match filter.</li>';
@@ -342,51 +451,11 @@ function renderInspectorSidebar() {
             <span style="overflow-wrap:anywhere;">${escapeHtml(relativeUrl)}</span>
             <span class="badge ${badgeClass}">${badgeLabel}</span>
           </div>
-          <div class="sidebar-item-url">${escapeHtml(page.viewport || 'desktop')} • ${escapeHtml(page.url)}</div>
+          <div class="sidebar-item-url">${escapeHtml(page.url)}</div>
         </li>
       `;
     })
     .join('');
-}
-
-function renderDomOutline(page) {
-  const headings = page.domOutline?.headingTree || [];
-  const landmarks = page.domOutline?.landmarks || [];
-
-  el.outlineSummaryCounts.textContent = `${headings.length} headings • ${landmarks.length} landmarks`;
-
-  if (headings.length === 0) {
-    el.headingTreeList.innerHTML = '<li class="outline-item">No headings found on page.</li>';
-  } else {
-    el.headingTreeList.innerHTML = headings
-      .map((h) => {
-        const indent = Math.max(0, (h.level - 1) * 14);
-        return `
-          <li class="outline-item" style="padding-left: ${10 + indent}px">
-            <span class="outline-tag">H${h.level}</span>
-            <span>${escapeHtml(h.text)}</span>
-            ${h.skipped ? '<span class="badge cls-alert">Skipped</span>' : ''}
-            ${h.empty ? '<span class="badge cls-error">Empty</span>' : ''}
-          </li>
-        `;
-      })
-      .join('');
-  }
-
-  if (landmarks.length === 0) {
-    el.landmarkMapList.innerHTML = '<li class="outline-item">No ARIA landmarks detected.</li>';
-  } else {
-    el.landmarkMapList.innerHTML = landmarks
-      .map(
-        (lm) => `
-        <li class="outline-item">
-          <span class="outline-tag">${escapeHtml(lm.role)}</span>
-          <span>&lt;${escapeHtml(lm.tag)}&gt; — ${escapeHtml(lm.label)}</span>
-        </li>
-      `
-      )
-      .join('');
-  }
 }
 
 function renderInspectorPage() {
@@ -400,7 +469,6 @@ function renderInspectorPage() {
   const sortedErrors = sortIssuesErrorsFirst(issues).filter((i) => i.classification === 'Error');
   const filteredIssues = sortedErrors.filter(matchesInspectorFilters);
 
-  const isAllLevels = state.selectedLevels.size === ALL_WCAG_LEVELS.length;
   const levelCounts = { A: 0, AA: 0, AAA: 0 };
   for (const iss of sortedErrors) {
     const lvl = inferIssueLevel(iss);
@@ -427,7 +495,6 @@ function renderInspectorPage() {
       </div>
     </div>
     <div class="inspector-meta">
-      <span><strong>Viewport:</strong> ${escapeHtml(page.viewportLabel || page.viewport)}</span>
       <span><strong>HTTP:</strong> ${escapeHtml(page.httpStatus ?? 'N/A')}</span>
       <span><strong>Load Time:</strong> ${page.loadTimeMs ?? 0} ms</span>
       <span><strong>Passes:</strong> ${c.passes ?? 0}</span>
@@ -436,16 +503,13 @@ function renderInspectorPage() {
     </div>
     <div class="inspector-filter-bar">
       <div class="inspector-filter-row" role="group" aria-label="Filter by WCAG level">
-        <button type="button" class="pill-btn ${isAllLevels ? 'active' : ''}" data-level="all">All (${sortedErrors.length})</button>
-        <button type="button" class="pill-btn ${!isAllLevels && state.selectedLevels.has('A') ? 'active' : ''}" data-level="A">WCAG A (${levelCounts.A})</button>
-        <button type="button" class="pill-btn ${!isAllLevels && state.selectedLevels.has('AA') ? 'active' : ''}" data-level="AA">WCAG AA (${levelCounts.AA})</button>
-        <button type="button" class="pill-btn ${!isAllLevels && state.selectedLevels.has('AAA') ? 'active' : ''}" data-level="AAA">WCAG AAA (${levelCounts.AAA})</button>
+        <button type="button" class="pill-btn ${state.selectedLevel === 'A' ? 'active' : ''}" data-level="A" aria-pressed="${state.selectedLevel === 'A'}">WCAG A (${levelCounts.A})</button>
+        <button type="button" class="pill-btn ${state.selectedLevel === 'AA' ? 'active' : ''}" data-level="AA" aria-pressed="${state.selectedLevel === 'AA'}">WCAG AA (${levelCounts.AA})</button>
+        <button type="button" class="pill-btn ${state.selectedLevel === 'AAA' ? 'active' : ''}" data-level="AAA" aria-pressed="${state.selectedLevel === 'AAA'}">WCAG AAA (${levelCounts.AAA})</button>
       </div>
     </div>
     ${page.error ? `<p class="fix-summary" style="margin-top:0.75rem;">Page error: ${escapeHtml(page.error)}</p>` : ''}
   `;
-
-  renderDomOutline(page);
 
   if (filteredIssues.length === 0) {
     el.inspectorIssuesList.innerHTML = `
@@ -477,7 +541,6 @@ function renderInspectorPage() {
           <div class="issue-meta-line">
             <span><strong>Engine:</strong> ${escapeHtml(issue.engine)}</span>
             <span><strong>Topic:</strong> ${escapeHtml(issue.topic)}</span>
-            ${issue.viewport ? `<span><strong>Screen:</strong> ${escapeHtml(issue.viewport)}</span>` : ''}
             <span><strong>Rule:</strong> <code>${escapeHtml(issue.ruleId)}</code></span>
           </div>
 
@@ -505,11 +568,18 @@ function renderInspectorPage() {
           </div>
           <pre class="code-block">${highlightHtmlSnippet(issue.html || 'N/A')}</pre>
 
-          ${
-            issue.helpUrl
-              ? `<div class="issue-footer"><a href="${escapeHtml(issue.helpUrl)}" target="_blank" rel="noopener noreferrer" class="rule-doc-link">Read Engine Documentation &rarr;</a></div>`
-              : ''
-          }
+          <div class="issue-footer">
+            ${(() => {
+              const { engineDocUrl, w3cUrl } = getIssueReferences(issue);
+              if (engineDocUrl === w3cUrl) {
+                return `<a href="${escapeHtml(w3cUrl)}" target="_blank" rel="noopener noreferrer" class="rule-doc-link">Read Engine Documentation (W3C) &rarr;</a>`;
+              }
+              return `
+                <a href="${escapeHtml(engineDocUrl)}" target="_blank" rel="noopener noreferrer" class="rule-doc-link">Read Engine Documentation &rarr;</a>
+                <a href="${escapeHtml(w3cUrl)}" target="_blank" rel="noopener noreferrer" class="rule-doc-link">W3C Rule Reference &rarr;</a>
+              `;
+            })()}
+          </div>
         </div>
       </details>
     `;
@@ -546,7 +616,6 @@ function exportCsv() {
   const headers = [
     'Page URL',
     'Page Title',
-    'Viewport',
     'HTTP Status',
     'Engine',
     'Classification',
@@ -558,6 +627,8 @@ function exportCsv() {
     'Fix Guidance',
     'CSS Selector',
     'HTML Snippet',
+    'Engine Reference',
+    'W3C Reference',
   ];
 
   const rows = [headers.map(csvEscape).join(',')];
@@ -569,7 +640,6 @@ function exportCsv() {
         [
           page.url,
           page.title,
-          page.viewport,
           page.httpStatus ?? '',
           '',
           page.error ? 'Load Error' : 'Clean',
@@ -578,6 +648,8 @@ function exportCsv() {
           '',
           '',
           page.error || 'No issues',
+          '',
+          '',
           '',
           '',
           '',
@@ -593,7 +665,6 @@ function exportCsv() {
         [
           page.url,
           page.title,
-          page.viewport,
           page.httpStatus ?? '',
           issue.engine,
           issue.classification,
@@ -605,6 +676,8 @@ function exportCsv() {
           issue.fixGuidance,
           issue.selector,
           issue.html,
+          getIssueReferences(issue).engineDocUrl,
+          getIssueReferences(issue).w3cUrl,
         ]
           .map(csvEscape)
           .join(',')
@@ -688,7 +761,6 @@ async function reconnectActiveScan() {
 el.scanForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const sitemapUrl = el.sitemapUrl.value.trim();
-  const viewportMode = el.viewportMode.value;
 
   setScanningUI(true);
   el.progressStatusText.textContent = 'Starting background audit...';
@@ -701,7 +773,7 @@ el.scanForm.addEventListener('submit', async (e) => {
     const res = await fetch('/api/scan', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sitemapUrl, viewportMode }),
+      body: JSON.stringify({ sitemapUrl }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -767,7 +839,6 @@ function formatIssuesForAi(page, issueList, label) {
   const lines = [
     `# Accessibility ${label} to Fix`,
     `- **Page:** ${page.title || page.url} (${page.url})`,
-    `- **Viewport:** ${page.viewportLabel || page.viewport || 'desktop'}`,
     `- **Count:** ${issueList.length}`,
     '',
   ];
@@ -780,10 +851,15 @@ function formatIssuesForAi(page, issueList, label) {
         : `WCAG ${lvl} • ${issue.wcagCriterion || ''}`;
 
     lines.push(`## ${idx + 1}. [${issue.classification}] [${wcagTag}] ${issue.title}`);
-    lines.push(`- **Rule:** \`${issue.ruleId}\` (${issue.engine}${issue.viewport ? `, ${issue.viewport}` : ''})`);
+    lines.push(`- **Rule:** \`${issue.ruleId}\` (${issue.engine})`);
     if (issue.description) lines.push(`- **Issue:** ${issue.description}`);
     if (issue.fixGuidance) lines.push(`- **Fix Guidance:** ${issue.fixGuidance}`);
+    const { engineDocUrl, w3cUrl } = getIssueReferences(issue);
     lines.push(`- **CSS Selector:** \`${issue.selector || 'document'}\``);
+    if (engineDocUrl !== w3cUrl) {
+      lines.push(`- **Engine Documentation:** ${engineDocUrl}`);
+    }
+    lines.push(`- **W3C Rule Reference:** ${w3cUrl}`);
     if (issue.html) {
       lines.push('- **HTML:**');
       lines.push('```html');
@@ -800,20 +876,11 @@ el.inspectorPageHeader.addEventListener('click', (e) => {
   const levelBtn = e.target.closest('[data-level]');
   if (levelBtn) {
     const lvl = levelBtn.dataset.level;
-    if (lvl === 'all') {
-      state.selectedLevels = new Set(ALL_WCAG_LEVELS);
-    } else if (state.selectedLevels.size === ALL_WCAG_LEVELS.length) {
-      state.selectedLevels = new Set([lvl]);
-    } else if (state.selectedLevels.has(lvl)) {
-      state.selectedLevels.delete(lvl);
-      if (state.selectedLevels.size === 0) {
-        state.selectedLevels = new Set(ALL_WCAG_LEVELS);
-      }
-    } else {
-      state.selectedLevels.add(lvl);
+    if (lvl && state.selectedLevel !== lvl) {
+      state.selectedLevel = lvl;
+      renderInspectorSidebar();
+      renderInspectorPage();
     }
-    renderInspectorSidebar();
-    renderInspectorPage();
     return;
   }
 

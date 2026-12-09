@@ -2,6 +2,7 @@
  * Layer C: ARC Toolkit-style Structural, Semantic, Media, Form, and Keyboard Audits
  * plus Heading Tree & ARIA Landmark Map extraction.
  */
+import { getW3cReferenceUrl } from './wcag-references.js';
 
 export async function runCustomChecks(page) {
   const domAudit = await page.evaluate(() => {
@@ -105,7 +106,7 @@ export async function runCustomChecks(page) {
         title,
         description,
         fixGuidance,
-        helpUrl: '',
+        helpUrl: 'https://www.w3.org/',
         selector: el ? getSelector(el) : 'document',
         html: el ? getSnippet(el) : '<html>',
       });
@@ -819,7 +820,7 @@ export async function runCustomChecks(page) {
           title: 'Potential keyboard focus trap detected during Tab walkthrough',
           description: `Focus remained stuck on "${activeInfo.selector}" across consecutive Tab key presses.`,
           fixGuidance: 'Ensure users can move focus away from this component using standard Tab / Shift+Tab / Escape keys.',
-          helpUrl: '',
+          helpUrl: getW3cReferenceUrl('2.1.2 No Keyboard Trap (A)'),
           selector: activeInfo.selector,
           html: activeInfo.html,
         });
@@ -838,7 +839,7 @@ export async function runCustomChecks(page) {
           title: 'Interactive element lacks visible focus indicator on Tab',
           description: `Element "${activeInfo.selector}" received keyboard focus without a visible outline or box-shadow.`,
           fixGuidance: 'Add a clear :focus-visible outline or box-shadow so keyboard users can track focus.',
-          helpUrl: '',
+          helpUrl: getW3cReferenceUrl('2.4.7 Focus Visible (AA)'),
           selector: activeInfo.selector,
           html: activeInfo.html,
         });
@@ -850,8 +851,13 @@ export async function runCustomChecks(page) {
     // Skip Tab walkthrough if page context navigated or closed
   }
 
+  const resolvedDomIssues = (domAudit.issues || []).map((issue) => ({
+    ...issue,
+    helpUrl: getW3cReferenceUrl(issue.wcagCriterion),
+  }));
+
   return {
-    issues: [...domAudit.issues, ...tabIssues],
+    issues: [...resolvedDomIssues, ...tabIssues],
     headingTree: domAudit.headingTree,
     landmarks: domAudit.landmarks,
   };

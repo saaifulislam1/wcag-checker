@@ -16,7 +16,6 @@
       <div class="brand-badge" aria-hidden="true">ARC+</div>
       <div>
         <h1>Multi-Engine WCAG 2.0 / 2.1 / 2.2 Accessibility Auditor</h1>
-        <p class="subtitle">axe-core + HTML_CodeSniffer + Structural &amp; Keyboard DOM Inspector</p>
       </div>
     </div>
 
@@ -81,15 +80,6 @@
             />
           </div>
 
-          <div class="control-group">
-            <label for="viewportMode">Viewport</label>
-            <select id="viewportMode" name="viewportMode">
-              <option value="desktop">Desktop (1280×800)</option>
-              <option value="mobile">Mobile (375×812)</option>
-              <option value="both" selected>Both (Desktop + Mobile)</option>
-            </select>
-          </div>
-
           <div class="control-actions">
             <button type="submit" id="startAuditBtn" class="btn btn-primary">
               Start Full Audit
@@ -120,7 +110,6 @@
               <tr>
                 <th>Site</th>
                 <th>Completed</th>
-                <th>Viewport</th>
                 <th>Pages</th>
                 <th>Health Score</th>
                 <th>Errors</th>
@@ -138,6 +127,7 @@
       <div class="inspector-layout">
         <aside class="inspector-sidebar panel" aria-label="Page selector">
           <div class="sidebar-controls">
+            <div id="sidebarDomainHeading" class="sidebar-domain-heading"></div>
             <input
               type="search"
               id="sidebarSearchInput"
@@ -149,6 +139,7 @@
               <input type="checkbox" id="errorsOnlyToggle" />
               <span>Pages with Errors Only</span>
             </label>
+            <div id="sidebarPageCount" class="sidebar-page-count" aria-live="polite"></div>
           </div>
           <ul id="sidebarPageList" class="sidebar-page-list"></ul>
         </aside>
@@ -157,24 +148,6 @@
           <div id="inspectorPageHeader" class="panel inspector-header"></div>
 
           <div id="inspectorIssuesList" class="rules-list"></div>
-
-          <!-- Other Page Details: Visual DOM Outline Drawer (collapsed by default so Errors appear first) -->
-          <details class="panel outline-drawer">
-            <summary class="outline-summary">
-              <span>Other Details: Visual DOM Outline (Heading Tree H1–H6 &amp; ARIA Landmark Map)</span>
-              <span class="outline-counts" id="outlineSummaryCounts"></span>
-            </summary>
-            <div class="outline-grid">
-              <div class="outline-col">
-                <h3>Heading Tree (H1–H6)</h3>
-                <ul id="headingTreeList" class="outline-list"></ul>
-              </div>
-              <div class="outline-col">
-                <h3>ARIA Landmark Map</h3>
-                <ul id="landmarkMapList" class="outline-list"></ul>
-              </div>
-            </div>
-          </details>
         </div>
       </div>
     </section>

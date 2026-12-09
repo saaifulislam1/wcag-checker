@@ -614,9 +614,7 @@ h4 {
 }
 
 .inspector-sidebar {
-  position: sticky;
-  top: 180px;
-  max-height: calc(100vh - 200px);
+  max-height: calc(100vh - 180px);
   display: flex;
   flex-direction: column;
   padding: 1.5rem;
@@ -629,12 +627,27 @@ h4 {
   margin-bottom: 1rem;
 }
 
+.sidebar-domain-heading {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--clr-blue);
+  overflow-wrap: anywhere;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border-soft);
+}
+
 .checkbox-label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.sidebar-page-count {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
 .sidebar-page-list {
