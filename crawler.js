@@ -563,6 +563,7 @@ export function buildReportSummary(pages) {
 
   const engineTotals = { 'axe-core': 0, HTMLCS: 0, Structural: 0 };
   const levelTotals = { A: 0, AA: 0, AAA: 0, 'Best Practice': 0 };
+  const errorLevels = { A: 0, AA: 0, AAA: 0 };
   const snippetMap = new Map();
 
   for (const page of auditedPages) {
@@ -576,6 +577,9 @@ export function buildReportSummary(pages) {
       engineTotals[issue.engine] = (engineTotals[issue.engine] || 0) + 1;
       const lvl = issue.wcagLevel || 'AA';
       levelTotals[lvl] = (levelTotals[lvl] || 0) + 1;
+      if (issue.classification === 'Error' && errorLevels[lvl] !== undefined) {
+        errorLevels[lvl] += 1;
+      }
 
       if (issue.classification === 'Error' || issue.classification === 'Alert') {
         const normHtml = (issue.html || '').trim();
@@ -636,6 +640,7 @@ export function buildReportSummary(pages) {
     topicTotals,
     engineTotals,
     levelTotals,
+    errorLevels,
     recurringSnippets,
   };
 }
