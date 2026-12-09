@@ -103,7 +103,7 @@ Issues across all three engines are normalized, deduplicated by `(selector, wcag
 ### Using the Dashboard
 1. On **Start Full Audit**, enter a sitemap URL (e.g. `https://example.com/sitemap_index.xml`) and click **Start Full Audit** (every page is automatically audited across Desktop, Tablet, and Mobile).
 2. Audits run in the background with live SSE progress. You can switch to **Previous Reports** anytime to open past scans stored in `data/`.
-3. In **Page-by-Page Summary**, select any page from the left sidebar, filter errors by **WCAG A**, **WCAG AA**, or **WCAG AAA**, recrawl an individual page, copy errors for AI remediation, or export the full report as **JSON** or **CSV**.
+3. In **Page-by-Page Summary**, select any page from the left sidebar, filter errors by **WCAG A**, **WCAG AA**, or **WCAG AAA**, recrawl an individual page, copy errors for AI remediation, or export the full report as **JSON** or **XLSX**.
 
 ---
 

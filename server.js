@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import ExcelJS from 'exceljs';
 import { DEFAULT_SITEMAP_URL, buildReportSummary, recrawlSingleUrl, runAudit } from './crawler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -25,6 +26,98 @@ const activeScans = new Map();
 
 function isValidScanId(scanId) {
   return typeof scanId === 'string' && /^[a-zA-Z0-9_-]+$/.test(scanId);
+}
+
+function inferIssueLevel(issue) {
+  if (issue.wcagLevel) return issue.wcagLevel;
+  const crit = String(issue.wcagCriterion || '');
+  if (/\(AAA\)|wcag2\d?aaa/i.test(crit)) return 'AAA';
+  if (/\(AA\)|wcag2\d?aa/i.test(crit)) return 'AA';
+  if (/\(A\)|wcag2\d?a/i.test(crit)) return 'A';
+  if (issue.classification === 'Best Practice' || /best-practice/i.test(crit)) return 'Best Practice';
+  return 'AA';
+}
+
+function sanitizeExcelCell(val) {
+  const str = String(val ?? '');
+  return str.length > 32000 ? `${str.slice(0, 32000)}…` : str;
+}
+
+async function buildReportXlsxBuffer(report) {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'Canada WCAG Check';
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet('WCAG Errors', {
+    views: [{ state: 'frozen', ySplit: 1 }],
+  });
+
+  sheet.columns = [
+    { header: 'Page URL', key: 'url', width: 42 },
+    { header: 'Classification', key: 'classification', width: 16 },
+    { header: 'WCAG Level', key: 'wcagLevel', width: 14 },
+    { header: 'ARC Topic', key: 'topic', width: 22 },
+    { header: 'WCAG Criterion', key: 'wcagCriterion', width: 24 },
+    { header: 'Title', key: 'title', width: 38 },
+    { header: 'Fix Guidance', key: 'fixGuidance', width: 50 },
+    { header: 'CSS Selector', key: 'selector', width: 36 },
+    { header: 'HTML Snippet', key: 'html', width: 50 },
+  ];
+
+  const headerRow = sheet.getRow(1);
+  headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  headerRow.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FF1E293B' },
+  };
+  headerRow.alignment = { vertical: 'middle', horizontal: 'left' };
+  headerRow.height = 24;
+
+  for (const page of report.pages || []) {
+    const errors = (page.issues || []).filter((i) => i.classification === 'Error');
+    if (errors.length === 0) {
+      sheet.addRow({
+        url: sanitizeExcelCell(page.url),
+        classification: page.error ? 'Load Error' : 'Clean',
+        wcagLevel: '',
+        topic: '',
+        wcagCriterion: '',
+        title: sanitizeExcelCell(page.error || 'No errors'),
+        fixGuidance: '',
+        selector: '',
+        html: '',
+      });
+      continue;
+    }
+
+    for (const issue of errors) {
+      sheet.addRow({
+        url: sanitizeExcelCell(page.url),
+        classification: sanitizeExcelCell(issue.classification),
+        wcagLevel: sanitizeExcelCell(inferIssueLevel(issue)),
+        topic: sanitizeExcelCell(issue.topic),
+        wcagCriterion: sanitizeExcelCell(issue.wcagCriterion),
+        title: sanitizeExcelCell(issue.title),
+        fixGuidance: sanitizeExcelCell(issue.fixGuidance),
+        selector: sanitizeExcelCell(issue.selector),
+        html: sanitizeExcelCell(issue.html),
+      });
+    }
+  }
+
+  sheet.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: 1, column: sheet.columns.length },
+  };
+
+  sheet.eachRow((row, rowNumber) => {
+    if (rowNumber === 1) return;
+    row.alignment = { vertical: 'top', wrapText: true };
+  });
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
 }
 
 function sendSseEvent(res, eventName, data) {
@@ -293,6 +386,34 @@ app.get('/api/reports/:scanId', async (req, res) => {
       return res.status(404).json({ error: 'Report not found.' });
     }
     res.status(500).json({ error: err.message || 'Failed to read report.' });
+  }
+});
+
+/**
+ * GET /api/reports/:scanId/export/xlsx
+ * Export a saved audit report as an Excel (.xlsx) workbook.
+ */
+app.get('/api/reports/:scanId/export/xlsx', async (req, res) => {
+  const { scanId } = req.params;
+  if (!isValidScanId(scanId)) {
+    return res.status(400).json({ error: 'Invalid scanId.' });
+  }
+
+  const reportPath = path.join(DATA_DIR, `${scanId}.json`);
+  try {
+    const raw = await fs.readFile(reportPath, 'utf-8');
+    const report = JSON.parse(raw);
+    const buffer = await buildReportXlsxBuffer(report);
+    const filename = `${report.scanId || scanId || 'wcag-arc-report'}.xlsx`.replace(/[^a-zA-Z0-9._-]/g, '_');
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      return res.status(404).json({ error: 'Report not found.' });
+    }
+    res.status(500).json({ error: err.message || 'Failed to export XLSX report.' });
   }
 });
 

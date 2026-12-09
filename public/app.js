@@ -27,7 +27,7 @@ const el = {
   startAuditBtn: document.getElementById('startAuditBtn'),
   cancelAuditBtn: document.getElementById('cancelAuditBtn'),
   exportJsonBtn: document.getElementById('exportJsonBtn'),
-  exportCsvBtn: document.getElementById('exportCsvBtn'),
+  exportXlsxBtn: document.getElementById('exportXlsxBtn'),
 
   progressContainer: document.getElementById('progressContainer'),
   progressStatusText: document.getElementById('progressStatusText'),
@@ -365,7 +365,7 @@ async function loadReport(scanId, targetView = 'inspector', targetPageIndex = 0)
     el.tabInspector.classList.remove('hidden');
     el.reportActionsGroup.classList.remove('hidden');
     el.exportJsonBtn.disabled = false;
-    el.exportCsvBtn.disabled = false;
+    el.exportXlsxBtn.disabled = false;
 
     state.activeView = targetView;
     renderReport();
@@ -602,73 +602,37 @@ function downloadFile(filename, content, mimeType) {
   URL.revokeObjectURL(url);
 }
 
-function csvEscape(val) {
-  const str = String(val ?? '');
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
-
-function exportCsv() {
+async function exportXlsx() {
   const report = state.currentReport;
-  if (!report) return;
+  if (!report || !report.scanId) return;
 
-  const headers = [
-    'Page URL',
-    'Classification',
-    'WCAG Level',
-    'ARC Topic',
-    'WCAG Criterion',
-    'Title',
-    'Fix Guidance',
-    'CSS Selector',
-    'HTML Snippet',
-  ];
-
-  const rows = [headers.map(csvEscape).join(',')];
-
-  for (const page of report.pages || []) {
-    const issues = page.issues || [];
-    if (issues.length === 0) {
-      rows.push(
-        [
-          page.url,
-          page.error ? 'Load Error' : 'Clean',
-          '',
-          '',
-          '',
-          page.error || 'No issues',
-          '',
-          '',
-          '',
-        ]
-          .map(csvEscape)
-          .join(',')
-      );
-      continue;
+  el.exportXlsxBtn.disabled = true;
+  try {
+    const res = await fetch(`/api/reports/${encodeURIComponent(report.scanId)}/export/xlsx`);
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try {
+        const errData = await res.json();
+        if (errData?.error) msg = errData.error;
+      } catch {
+        // Ignore JSON parse errors on non-JSON error responses
+      }
+      throw new Error(msg);
     }
-
-    for (const issue of issues) {
-      rows.push(
-        [
-          page.url,
-          issue.classification,
-          inferIssueLevel(issue),
-          issue.topic,
-          issue.wcagCriterion,
-          issue.title,
-          issue.fixGuidance,
-          issue.selector,
-          issue.html,
-        ]
-          .map(csvEscape)
-          .join(',')
-      );
-    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${report.scanId || 'wcag-arc-report'}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showToast(`Failed to export XLSX: ${err.message}`);
+  } finally {
+    el.exportXlsxBtn.disabled = false;
   }
-
-  downloadFile(`${report.scanId || 'wcag-arc-report'}.csv`, rows.join('\n'), 'text/csv;charset=utf-8;');
 }
 
 function attachScanStream(scanId) {
@@ -800,14 +764,21 @@ el.savedReportsTableBody.addEventListener('click', (e) => {
 
 el.exportJsonBtn.addEventListener('click', () => {
   if (!state.currentReport) return;
+  const filteredReport = {
+    ...state.currentReport,
+    pages: (state.currentReport.pages || []).map((page) => ({
+      ...page,
+      issues: (page.issues || []).filter((i) => i.classification === 'Error'),
+    })),
+  };
   downloadFile(
     `${state.currentReport.scanId || 'wcag-arc-report'}.json`,
-    JSON.stringify(state.currentReport, null, 2),
+    JSON.stringify(filteredReport, null, 2),
     'application/json'
   );
 });
 
-el.exportCsvBtn.addEventListener('click', exportCsv);
+el.exportXlsxBtn.addEventListener('click', exportXlsx);
 
 el.tabNewAudit.addEventListener('click', () => {
   state.currentReport = null;
