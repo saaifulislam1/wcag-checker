@@ -415,14 +415,16 @@ async function auditSinglePage(browser, url, viewport) {
 
     let response = null;
     try {
-      response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 45000 });
+      response = await page.goto(url, { waitUntil: 'load', timeout: 25000 });
     } catch (navErr) {
       if (navErr.name === 'TimeoutError' || navErr.message.includes('timeout')) {
-        response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
       } else {
         throw navErr;
       }
     }
+    // Allow brief client-side hydration/XHR settle without blocking 45s on background trackers
+    await page.waitForNetworkIdle({ idleTime: 500, timeout: 3000 }).catch(() => {});
 
     const loadTimeMs = Date.now() - startTime;
     const httpStatus = response ? response.status() : null;
@@ -739,11 +741,9 @@ export async function recrawlSingleUrl(url, viewportMode = 'all') {
   const browser = await launchAuditBrowser();
 
   try {
-    const vpResults = [];
-    for (const vp of selectedViewports) {
-      const res = await auditSinglePage(browser, url, vp);
-      vpResults.push(res);
-    }
+    const vpResults = await Promise.all(
+      selectedViewports.map((vp) => auditSinglePage(browser, url, vp))
+    );
     const merged = mergeViewportResults(vpResults, viewportMode);
     merged.recrawledAt = new Date().toISOString();
     return merged;
@@ -804,36 +804,43 @@ export async function runAudit({
 
   const browser = await launchAuditBrowser();
 
-  const pages = [];
+  const pages = new Array(totalUrls);
+  const urlConcurrency = Math.min(3, totalUrls);
+  let nextIndex = 0;
+  let completedCount = 0;
 
   try {
-    for (let i = 0; i < urls.length; i++) {
-      if (signal?.aborted) {
-        throw new Error('Scan cancelled by user');
-      }
-
-      const url = urls[i];
-      emit({
-        status: 'scanning',
-        currentIndex: i + 1,
-        totalUrls,
-        uniqueUrls: totalUrls,
-        currentUrl: url,
-        viewport: viewportMode,
-        message: `Auditing (${i + 1}/${totalUrls}) [${viewportMode}]: ${url}`,
-      });
-
-      const vpResults = [];
-      for (const vp of selectedViewports) {
+    const runWorker = async () => {
+      while (true) {
         if (signal?.aborted) {
           throw new Error('Scan cancelled by user');
         }
-        const res = await auditSinglePage(browser, url, vp);
-        vpResults.push(res);
-      }
+        const idx = nextIndex++;
+        if (idx >= totalUrls) break;
 
-      pages.push(mergeViewportResults(vpResults, viewportMode));
-    }
+        const url = urls[idx];
+        const vpResults = await Promise.all(
+          selectedViewports.map((vp) => auditSinglePage(browser, url, vp))
+        );
+        if (signal?.aborted) {
+          throw new Error('Scan cancelled by user');
+        }
+
+        pages[idx] = mergeViewportResults(vpResults, viewportMode);
+        completedCount += 1;
+        emit({
+          status: 'scanning',
+          currentIndex: completedCount,
+          totalUrls,
+          uniqueUrls: totalUrls,
+          currentUrl: url,
+          viewport: viewportMode,
+          message: `Auditing (${completedCount}/${totalUrls}) [${viewportMode}]: ${url}`,
+        });
+      }
+    };
+
+    await Promise.all(Array.from({ length: urlConcurrency }, () => runWorker()));
   } finally {
     await browser.close().catch(() => {});
   }
