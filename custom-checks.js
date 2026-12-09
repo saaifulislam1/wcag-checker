@@ -324,7 +324,7 @@ export async function runCustomChecks(page) {
     }
 
     for (const svg of Array.from(document.querySelectorAll('svg'))) {
-      if (svg.getAttribute('aria-hidden') === 'true') continue;
+      if (!isExposedToAT(svg)) continue;
       const role = svg.getAttribute('role');
       if (role === 'presentation' || role === 'none') continue;
       const hasLabel =

@@ -464,7 +464,6 @@ function renderInspectorPage() {
   if (!report || !report.pages?.[state.selectedPageIndex]) return;
 
   const page = report.pages[state.selectedPageIndex];
-  const c = page.counts || {};
   const issues = page.issues || [];
 
   const sortedErrors = sortIssuesErrorsFirst(issues).filter((i) => i.classification === 'Error');
@@ -495,13 +494,7 @@ function renderInspectorPage() {
         </button>
       </div>
     </div>
-    <div class="inspector-meta">
-      <span><strong>HTTP:</strong> ${escapeHtml(page.httpStatus ?? 'N/A')}</span>
-      <span><strong>Load Time:</strong> ${page.loadTimeMs ?? 0} ms</span>
-      <span><strong>Passes:</strong> ${c.passes ?? 0}</span>
-      <span><strong>Engines:</strong> axe (${c.byEngine?.['axe-core'] ?? 0}), HTMLCS (${c.byEngine?.HTMLCS ?? 0}), Structural (${c.byEngine?.Structural ?? 0})</span>
-      ${page.recrawledAt ? `<span><strong>Recrawled:</strong> ${escapeHtml(new Date(page.recrawledAt).toLocaleString())}</span>` : ''}
-    </div>
+    ${page.recrawledAt ? `<div class="inspector-meta"><span><strong>Recrawled:</strong> ${escapeHtml(new Date(page.recrawledAt).toLocaleString())}</span></div>` : ''}
     <div class="inspector-filter-bar">
       <div class="inspector-filter-row" role="group" aria-label="Filter by WCAG level">
         <button type="button" class="pill-btn ${state.selectedLevel === 'all' ? 'active' : ''}" data-level="all" aria-pressed="${state.selectedLevel === 'all'}">All (${sortedErrors.length})</button>
