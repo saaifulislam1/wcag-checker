@@ -541,7 +541,6 @@ function renderInspectorPage() {
 
         <div class="issue-details-body">
           <div class="issue-meta-line">
-            <span><strong>Engine:</strong> ${escapeHtml(issue.engine)}</span>
             <span><strong>Topic:</strong> ${escapeHtml(issue.topic)}</span>
             <span><strong>Rule:</strong> <code>${escapeHtml(issue.ruleId)}</code></span>
           </div>
