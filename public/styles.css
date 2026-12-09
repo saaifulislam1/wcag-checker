@@ -701,7 +701,7 @@ h4 {
 }
 
 .inspector-sidebar::-webkit-scrollbar-thumb:hover {
-  background: var(--clr-blue);
+  background: var(--clr-orange);
 }
 
 .inspector-sidebar::-webkit-scrollbar-button {
