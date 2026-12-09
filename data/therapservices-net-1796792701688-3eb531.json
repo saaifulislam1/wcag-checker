@@ -13,7 +13,7 @@
     "auditedPages": 144,
     "cleanPages": 0,
     "errorPages": 0,
-    "totalErrors": 1065,
+    "totalErrors": 1064,
     "totalAlerts": 11732,
     "totalBestPractices": 2519,
     "totalPasses": 20125,
@@ -23,17 +23,17 @@
       "Headings & Landmarks": 1009,
       "Forms & Inputs": 864,
       "Links & Buttons": 1728,
-      "Keyboard & Focus": 434,
+      "Keyboard & Focus": 433,
       "ARIA & Semantics": 94,
       "Document & Meta": 129
     },
     "engineTotals": {
       "axe-core": 9527,
       "HTMLCS": 3327,
-      "Structural": 2462
+      "Structural": 2461
     },
     "levelTotals": {
-      "A": 1060,
+      "A": 1059,
       "AA": 8342,
       "AAA": 5057,
       "Best Practice": 857
@@ -53187,20 +53187,20 @@
       "viewport": "desktop + tablet + mobile",
       "viewportLabel": "Desktop (1280×800) + Tablet (768×1024) + Mobile (375×812)",
       "httpStatus": 200,
-      "loadTimeMs": 3737,
-      "timestamp": "2026-12-09T05:10:02.986Z",
+      "loadTimeMs": 4907,
+      "timestamp": "2026-12-09T05:50:20.889Z",
       "error": null,
       "counts": {
-        "totalIssues": 122,
-        "errors": 15,
+        "totalIssues": 121,
+        "errors": 14,
         "alerts": 64,
         "bestPractices": 43,
         "passes": 162,
         "byTopic": {
-          "Keyboard & Focus": 2,
           "Forms & Inputs": 13,
           "Links & Buttons": 37,
           "Color Contrast": 61,
+          "Keyboard & Focus": 1,
           "Images & Media": 3,
           "Document & Meta": 1,
           "ARIA & Semantics": 1,
@@ -53209,10 +53209,10 @@
         "byEngine": {
           "axe-core": 52,
           "HTMLCS": 26,
-          "Structural": 44
+          "Structural": 43
         },
         "byLevel": {
-          "A": 6,
+          "A": 5,
           "AA": 53,
           "AAA": 59,
           "Best Practice": 4
@@ -53257,22 +53257,6 @@
         ]
       },
       "issues": [
-        {
-          "engine": "Structural",
-          "ruleId": "arc-keyboard-trap",
-          "classification": "Error",
-          "topic": "Keyboard & Focus",
-          "wcagCriterion": "2.1.2 No Keyboard Trap (A)",
-          "wcagLevel": "A",
-          "impact": "critical",
-          "title": "Potential keyboard focus trap detected during Tab walkthrough",
-          "description": "Focus remained stuck on \"a\" across consecutive Tab key presses.",
-          "fixGuidance": "Ensure users can move focus away from this component using standard Tab / Shift+Tab / Escape keys.",
-          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html",
-          "selector": "a",
-          "html": "<a style=\"font-weight: 600; color: #0c4c7c;\" href=\"mailto:brent.hessee@therapservices.net\">brent.hessee@therapservices.net</a>",
-          "viewport": "desktop + tablet + mobile"
-        },
         {
           "engine": "HTMLCS",
           "ruleId": "Fieldset.Name",
@@ -55209,7 +55193,8 @@
           "html": "<a href=\"https://secure.therapservices.net/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"auth-link login-btn-link login-btn-link-mobile\"> <div class=\"login-btn-holder\"> <div class=\"login-link\"> <span>LOGIN<span class=\"sr-only\"> (opens in a new tab)</span></span> </div> </div> </a>",
           "viewport": "tablet + mobile"
         }
-      ]
+      ],
+      "recrawledAt": "2026-12-09T05:50:39.983Z"
     },
     {
       "url": "https://www.therapservices.net/products/information-referral/",
@@ -269657,5 +269642,5 @@
     }
   ],
   "siteName": "therapservices.net",
-  "lastRecrawledAt": "2026-12-09T05:44:11.691Z"
+  "lastRecrawledAt": "2026-12-09T05:50:39.983Z"
 }
