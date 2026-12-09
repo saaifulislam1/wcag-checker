@@ -16,7 +16,7 @@ const state = {
   activeView: 'new-audit',
   selectedPageIndex: 0,
   filterClassification: 'all',
-  selectedLevel: 'A',
+  selectedLevel: 'all',
   filterTopic: 'all',
   recrawlingPageIndex: null,
 };
@@ -232,6 +232,7 @@ function getIssueReferences(issue) {
 
 function matchesInspectorFilters(issue) {
   if (issue.classification !== 'Error') return false;
+  if (state.selectedLevel === 'all') return true;
   return inferIssueLevel(issue) === state.selectedLevel;
 }
 
@@ -351,7 +352,7 @@ async function loadReport(scanId, targetView = 'inspector', targetPageIndex = 0)
     const parsedIdx = Number.isInteger(targetPageIndex) ? targetPageIndex : 0;
     state.selectedPageIndex = totalPages > 0 ? Math.max(0, Math.min(parsedIdx, totalPages - 1)) : 0;
     state.filterClassification = 'all';
-    state.selectedLevel = 'A';
+    state.selectedLevel = 'all';
     state.filterTopic = 'all';
 
     el.tabInspector.classList.remove('hidden');
@@ -503,6 +504,7 @@ function renderInspectorPage() {
     </div>
     <div class="inspector-filter-bar">
       <div class="inspector-filter-row" role="group" aria-label="Filter by WCAG level">
+        <button type="button" class="pill-btn ${state.selectedLevel === 'all' ? 'active' : ''}" data-level="all" aria-pressed="${state.selectedLevel === 'all'}">All (${sortedErrors.length})</button>
         <button type="button" class="pill-btn ${state.selectedLevel === 'A' ? 'active' : ''}" data-level="A" aria-pressed="${state.selectedLevel === 'A'}">WCAG A (${levelCounts.A})</button>
         <button type="button" class="pill-btn ${state.selectedLevel === 'AA' ? 'active' : ''}" data-level="AA" aria-pressed="${state.selectedLevel === 'AA'}">WCAG AA (${levelCounts.AA})</button>
         <button type="button" class="pill-btn ${state.selectedLevel === 'AAA' ? 'active' : ''}" data-level="AAA" aria-pressed="${state.selectedLevel === 'AAA'}">WCAG AAA (${levelCounts.AAA})</button>
