@@ -67,6 +67,23 @@
           Audits run in the background — you can switch to <strong>Previous Reports</strong> or inspect an earlier report anytime without interrupting the scan.
         </p>
 
+        <div class="quick-audit-row" role="group" aria-label="Quick site audits">
+          <button
+            type="button"
+            class="btn btn-secondary quick-audit-btn"
+            data-sitemap-url="https://www.therapcanada.ca/page-sitemap.xml"
+          >
+            Audit Canada Site
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary quick-audit-btn"
+            data-sitemap-url="https://www.therapservices.net/sitemap.xml"
+          >
+            Audit USA Site
+          </button>
+        </div>
+
         <form id="scanForm" class="control-bar" aria-label="Audit controls">
           <div class="control-group control-url">
             <label for="sitemapUrl">Sitemap URL</label>
@@ -74,7 +91,6 @@
               type="url"
               id="sitemapUrl"
               name="sitemapUrl"
-              value="https://www.therapcanada.ca/page-sitemap.xml"
               placeholder="https://example.com/sitemap_index.xml"
               required
             />
@@ -112,7 +128,10 @@
                 <th>Completed</th>
                 <th>Pages</th>
                 <th>Health Score</th>
-                <th>Errors</th>
+                <th>Total Errors</th>
+                <th>A</th>
+                <th>AA</th>
+                <th>AAA</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -144,8 +163,8 @@
           <ul id="sidebarPageList" class="sidebar-page-list"></ul>
         </aside>
 
-        <div class="inspector-main">
-          <div id="inspectorPageHeader" class="panel inspector-header"></div>
+        <div class="inspector-main panel">
+          <div id="inspectorPageHeader" class="inspector-header"></div>
 
           <div id="inspectorIssuesList" class="rules-list"></div>
         </div>

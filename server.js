@@ -233,6 +233,18 @@ app.get('/api/reports', async (_req, res) => {
       try {
         const raw = await fs.readFile(path.join(DATA_DIR, file), 'utf-8');
         const parsed = JSON.parse(raw);
+        const errorLevels = parsed.summary?.errorLevels || (() => {
+          const counts = { A: 0, AA: 0, AAA: 0 };
+          for (const p of parsed.pages || []) {
+            if (p.error) continue;
+            for (const iss of p.issues || []) {
+              if (iss.classification !== 'Error') continue;
+              const lvl = iss.wcagLevel || 'AA';
+              if (counts[lvl] !== undefined) counts[lvl] += 1;
+            }
+          }
+          return counts;
+        })();
         reports.push({
           scanId: parsed.scanId || file.replace(/\.json$/, ''),
           siteName: parsed.siteName || (() => {
@@ -244,7 +256,10 @@ app.get('/api/reports', async (_req, res) => {
           startedAt: parsed.startedAt,
           completedAt: parsed.completedAt,
           durationMs: parsed.durationMs,
-          summary: parsed.summary,
+          summary: {
+            ...(parsed.summary || {}),
+            errorLevels,
+          },
         });
       } catch {
         // Ignore malformed JSON files in data/

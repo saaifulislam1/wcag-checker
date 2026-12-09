@@ -286,6 +286,9 @@ function switchView(viewName) {
 function setScanningUI(isScanning) {
   el.startAuditBtn.disabled = isScanning;
   el.startAuditBtn.textContent = isScanning ? 'Auditing...' : 'Start Full Audit';
+  document.querySelectorAll('.quick-audit-btn').forEach((btn) => {
+    btn.disabled = isScanning;
+  });
   el.cancelAuditBtn.classList.toggle('hidden', !isScanning);
   el.progressContainer.classList.toggle('hidden', !isScanning);
 }
@@ -299,7 +302,7 @@ async function fetchSavedReports() {
     el.reportsCountBadge.textContent = String(reports.length);
 
     if (reports.length === 0) {
-      el.savedReportsTableBody.innerHTML = '<tr><td colspan="7">No saved reports yet. Start a new audit to generate one.</td></tr>';
+      el.savedReportsTableBody.innerHTML = '<tr><td colspan="9">No saved reports yet. Start a new audit to generate one.</td></tr>';
       return;
     }
 
@@ -318,6 +321,7 @@ async function fetchSavedReports() {
         const pagesCount = rep.summary?.totalPages ?? 0;
         const score = rep.summary?.healthScore ?? '--';
         const errors = rep.summary?.totalErrors ?? 0;
+        const errLevels = rep.summary?.errorLevels || { A: 0, AA: 0, AAA: 0 };
         const isLoaded = state.currentReport?.scanId === rep.scanId;
 
         return `
@@ -327,6 +331,9 @@ async function fetchSavedReports() {
             <td>${pagesCount}</td>
             <td>${score}%</td>
             <td><span class="badge ${errors > 0 ? 'cls-error' : 'cls-clean'}">${errors}</span></td>
+            <td><span class="badge topic-badge">${errLevels.A ?? 0}</span></td>
+            <td><span class="badge topic-badge">${errLevels.AA ?? 0}</span></td>
+            <td><span class="badge topic-badge">${errLevels.AAA ?? 0}</span></td>
             <td>
               <button type="button" class="btn ${isLoaded ? 'btn-secondary' : 'btn-primary'} btn-sm open-report-btn" data-scan-id="${escapeHtml(rep.scanId)}">
                 ${isLoaded ? 'Viewing' : 'Open Report'}
@@ -464,7 +471,6 @@ function renderInspectorPage() {
   if (!report || !report.pages?.[state.selectedPageIndex]) return;
 
   const page = report.pages[state.selectedPageIndex];
-  const c = page.counts || {};
   const issues = page.issues || [];
 
   const sortedErrors = sortIssuesErrorsFirst(issues).filter((i) => i.classification === 'Error');
@@ -495,13 +501,7 @@ function renderInspectorPage() {
         </button>
       </div>
     </div>
-    <div class="inspector-meta">
-      <span><strong>HTTP:</strong> ${escapeHtml(page.httpStatus ?? 'N/A')}</span>
-      <span><strong>Load Time:</strong> ${page.loadTimeMs ?? 0} ms</span>
-      <span><strong>Passes:</strong> ${c.passes ?? 0}</span>
-      <span><strong>Engines:</strong> axe (${c.byEngine?.['axe-core'] ?? 0}), HTMLCS (${c.byEngine?.HTMLCS ?? 0}), Structural (${c.byEngine?.Structural ?? 0})</span>
-      ${page.recrawledAt ? `<span><strong>Recrawled:</strong> ${escapeHtml(new Date(page.recrawledAt).toLocaleString())}</span>` : ''}
-    </div>
+    ${page.recrawledAt ? `<div class="inspector-meta"><span><strong>Recrawled:</strong> ${escapeHtml(new Date(page.recrawledAt).toLocaleString())}</span></div>` : ''}
     <div class="inspector-filter-bar">
       <div class="inspector-filter-row" role="group" aria-label="Filter by WCAG level">
         <button type="button" class="pill-btn ${state.selectedLevel === 'all' ? 'active' : ''}" data-level="all" aria-pressed="${state.selectedLevel === 'all'}">All (${sortedErrors.length})</button>
@@ -741,23 +741,22 @@ async function reconnectActiveScan() {
   }
 }
 
-// Event Listeners
-el.scanForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const sitemapUrl = el.sitemapUrl.value.trim();
+async function startAudit(sitemapUrl) {
+  const targetUrl = (sitemapUrl || '').trim();
+  if (!targetUrl) return;
 
   setScanningUI(true);
   el.progressStatusText.textContent = 'Starting background audit...';
   el.progressCountText.textContent = '0 / 0';
   el.progressBarFill.style.width = '0%';
   el.progressBarTrack.setAttribute('aria-valuenow', '0');
-  el.progressUrlText.textContent = sitemapUrl;
+  el.progressUrlText.textContent = targetUrl;
 
   try {
     const res = await fetch('/api/scan', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sitemapUrl }),
+      body: JSON.stringify({ sitemapUrl: targetUrl }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -767,6 +766,21 @@ el.scanForm.addEventListener('submit', async (e) => {
     setScanningUI(false);
     showToast(`Failed to start scan: ${err.message}`);
   }
+}
+
+// Event Listeners
+document.querySelectorAll('.quick-audit-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const url = btn.dataset.sitemapUrl;
+    if (!url) return;
+    el.sitemapUrl.value = url;
+    startAudit(url);
+  });
+});
+
+el.scanForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  startAudit(el.sitemapUrl.value);
 });
 
 el.cancelAuditBtn.addEventListener('click', async () => {

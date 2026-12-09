@@ -8,35 +8,35 @@
   "durationMs": 1289078,
   "uniqueUrlsCount": 144,
   "summary": {
-    "healthScore": 45,
+    "healthScore": 46,
     "totalPages": 144,
     "auditedPages": 144,
     "cleanPages": 0,
     "errorPages": 0,
-    "totalErrors": 1085,
-    "totalAlerts": 11656,
-    "totalBestPractices": 2387,
-    "totalPasses": 13434,
+    "totalErrors": 1081,
+    "totalAlerts": 11657,
+    "totalBestPractices": 2389,
+    "totalPasses": 13526,
     "topicTotals": {
-      "Color Contrast": 10691,
-      "Images & Media": 311,
-      "Headings & Landmarks": 1006,
+      "Color Contrast": 10692,
+      "Images & Media": 307,
+      "Headings & Landmarks": 1007,
       "Forms & Inputs": 864,
-      "Links & Buttons": 1596,
+      "Links & Buttons": 1597,
       "Keyboard & Focus": 437,
       "ARIA & Semantics": 94,
       "Document & Meta": 129
     },
     "engineTotals": {
-      "axe-core": 9463,
+      "axe-core": 9465,
       "HTMLCS": 3318,
-      "Structural": 2347
+      "Structural": 2344
     },
     "levelTotals": {
-      "A": 1076,
-      "AA": 8279,
-      "AAA": 4918,
-      "Best Practice": 855
+      "A": 1072,
+      "AA": 8280,
+      "AAA": 4919,
+      "Best Practice": 856
     },
     "recurringSnippets": [
       {
@@ -348,18 +348,17 @@
       "viewport": "desktop + tablet + mobile",
       "viewportLabel": "Desktop (1280×800) + Tablet (768×1024) + Mobile (375×812)",
       "httpStatus": 200,
-      "loadTimeMs": 5360,
-      "timestamp": "2026-12-08T08:51:36.998Z",
+      "loadTimeMs": 2929,
+      "timestamp": "2026-12-09T05:04:16.559Z",
       "error": null,
       "counts": {
-        "totalIssues": 133,
-        "errors": 14,
+        "totalIssues": 130,
+        "errors": 11,
         "alerts": 76,
         "bestPractices": 43,
         "passes": 147,
         "byTopic": {
           "Keyboard & Focus": 4,
-          "Images & Media": 3,
           "Color Contrast": 73,
           "Headings & Landmarks": 9,
           "Document & Meta": 2,
@@ -370,10 +369,10 @@
         "byEngine": {
           "axe-core": 83,
           "HTMLCS": 25,
-          "Structural": 25
+          "Structural": 22
         },
         "byLevel": {
-          "A": 9,
+          "A": 6,
           "AA": 53,
           "AAA": 46,
           "Best Practice": 25
@@ -704,54 +703,6 @@
           "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html",
           "selector": "a",
           "html": "<a href=\"https://www.therapservices.net/products/billing-software/\">Billing and Claiming</a>",
-          "viewport": "desktop + tablet + mobile"
-        },
-        {
-          "engine": "Structural",
-          "ruleId": "arc-svg-missing-name",
-          "classification": "Error",
-          "topic": "Images & Media",
-          "wcagCriterion": "1.1.1 Non-text Content (A)",
-          "wcagLevel": "A",
-          "impact": "serious",
-          "title": "Inline <svg> missing accessible name",
-          "description": "An inline <svg> graphic is exposed to assistive technology without a <title>, aria-label, or aria-hidden=\"true\".",
-          "fixGuidance": "Add aria-hidden=\"true\" for decorative icons, or add role=\"img\" with aria-label / <title> for meaningful graphics.",
-          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
-          "selector": "div.geotargetlygeocontent1777444209506_default:nth-of-type(1) > div.for-providers > button.btn-get-started > span.box-arrow:nth-of-type(2) > svg",
-          "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 640\" focusable=\"false\"><path d=\"M566.6 342.6C579.1 330.1 579.1 309.8 566.6 297.3L406.6 137.3C394.1 124.8 373.8 124.8 361.3 137.3C348.8 149.8 348.8 170.1 361.3 182.6L466.7 288L96 288C78.3 288 64 302.3 64 ...",
-          "viewport": "desktop + tablet + mobile"
-        },
-        {
-          "engine": "Structural",
-          "ruleId": "arc-svg-missing-name",
-          "classification": "Error",
-          "topic": "Images & Media",
-          "wcagCriterion": "1.1.1 Non-text Content (A)",
-          "wcagLevel": "A",
-          "impact": "serious",
-          "title": "Inline <svg> missing accessible name",
-          "description": "An inline <svg> graphic is exposed to assistive technology without a <title>, aria-label, or aria-hidden=\"true\".",
-          "fixGuidance": "Add aria-hidden=\"true\" for decorative icons, or add role=\"img\" with aria-label / <title> for meaningful graphics.",
-          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
-          "selector": "div.geotargetlygeocontent1777444209506_default:nth-of-type(1) > div.for-providers > a.btn-govt > span.box-arrow:nth-of-type(2) > svg",
-          "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 640\" focusable=\"false\"><path d=\"M566.6 342.6C579.1 330.1 579.1 309.8 566.6 297.3L406.6 137.3C394.1 124.8 373.8 124.8 361.3 137.3C348.8 149.8 348.8 170.1 361.3 182.6L466.7 288L96 288C78.3 288 64 302.3 64 ...",
-          "viewport": "desktop + tablet + mobile"
-        },
-        {
-          "engine": "Structural",
-          "ruleId": "arc-svg-missing-name",
-          "classification": "Error",
-          "topic": "Images & Media",
-          "wcagCriterion": "1.1.1 Non-text Content (A)",
-          "wcagLevel": "A",
-          "impact": "serious",
-          "title": "Inline <svg> missing accessible name",
-          "description": "An inline <svg> graphic is exposed to assistive technology without a <title>, aria-label, or aria-hidden=\"true\".",
-          "fixGuidance": "Add aria-hidden=\"true\" for decorative icons, or add role=\"img\" with aria-label / <title> for meaningful graphics.",
-          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
-          "selector": "p > a > span.nobreak > span.box-arrow > svg",
-          "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 640\"><path d=\"M566.6 342.6C579.1 330.1 579.1 309.8 566.6 297.3L406.6 137.3C394.1 124.8 373.8 124.8 361.3 137.3C348.8 149.8 348.8 170.1 361.3 182.6L466.7 288L96 288C78.3 288 64 302.3 64 320C64 337.7 78.3 ...",
           "viewport": "desktop + tablet + mobile"
         },
         {
@@ -2819,42 +2770,41 @@
           "viewport": "desktop + tablet + mobile"
         }
       ],
-      "recrawledAt": "2026-12-08T08:51:55.940Z"
+      "recrawledAt": "2026-12-09T05:04:27.718Z"
     },
     {
       "url": "https://www.therapservices.net/about-us/",
       "title": "About Therap Services | Human Services Software",
-      "viewport": "desktop + mobile",
-      "viewportLabel": "Desktop (1280×800) + Mobile (375×812)",
+      "viewport": "desktop + tablet + mobile",
+      "viewportLabel": "Desktop (1280×800) + Tablet (768×1024) + Mobile (375×812)",
       "httpStatus": 200,
-      "loadTimeMs": 3612,
-      "timestamp": "2026-12-06T06:15:37.007Z",
+      "loadTimeMs": 3461,
+      "timestamp": "2026-12-09T05:04:39.012Z",
       "error": null,
       "counts": {
-        "totalIssues": 103,
-        "errors": 6,
-        "alerts": 83,
-        "bestPractices": 14,
-        "passes": 46,
+        "totalIssues": 105,
+        "errors": 5,
+        "alerts": 84,
+        "bestPractices": 16,
+        "passes": 138,
         "byTopic": {
           "Keyboard & Focus": 5,
-          "Images & Media": 1,
-          "Color Contrast": 76,
+          "Color Contrast": 77,
           "Document & Meta": 2,
           "Forms & Inputs": 5,
-          "Links & Buttons": 9,
-          "Headings & Landmarks": 5
+          "Links & Buttons": 10,
+          "Headings & Landmarks": 6
         },
         "byEngine": {
-          "axe-core": 64,
+          "axe-core": 66,
           "HTMLCS": 24,
           "Structural": 15
         },
         "byLevel": {
-          "A": 5,
-          "AA": 59,
-          "AAA": 34,
-          "Best Practice": 5
+          "A": 4,
+          "AA": 60,
+          "AAA": 35,
+          "Best Practice": 6
         }
       },
       "domOutline": {
@@ -2987,26 +2937,10 @@
           "title": "Potential keyboard focus trap detected during Tab walkthrough",
           "description": "Focus remained stuck on \"a\" across consecutive Tab key presses.",
           "fixGuidance": "Ensure users can move focus away from this component using standard Tab / Shift+Tab / Escape keys.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html",
           "selector": "a",
-          "html": "<a href=\"https://www.therapservices.net/products/criminal-justice/\">Criminal Justice</a>",
-          "viewport": "desktop"
-        },
-        {
-          "engine": "Structural",
-          "ruleId": "arc-svg-missing-name",
-          "classification": "Error",
-          "topic": "Images & Media",
-          "wcagCriterion": "1.1.1 Non-text Content (A)",
-          "wcagLevel": "A",
-          "impact": "serious",
-          "title": "Inline <svg> missing accessible name",
-          "description": "An inline <svg> graphic is exposed to assistive technology without a <title>, aria-label, or aria-hidden=\"true\".",
-          "fixGuidance": "Add aria-hidden=\"true\" for decorative icons, or add role=\"img\" with aria-label / <title> for meaningful graphics.",
-          "helpUrl": "",
-          "selector": "section.cta-section:nth-of-type(5) > div.container > button.cta-button > span.box-arrow > svg",
-          "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 640\"><path d=\"M566.6 342.6C579.1 330.1 579.1 309.8 566.6 297.3L406.6 137.3C394.1 124.8 373.8 124.8 361.3 137.3C348.8 149.8 348.8 170.1 361.3 182.6L466.7 288L96 288C78.3 288 64 302.3 64 320C64 337.7 78.3 ...",
-          "viewport": "desktop"
+          "html": "<a href=\"https://www.therapservices.net/communities/criminal-justice/\">Criminal Justice</a>",
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3038,7 +2972,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast-enhanced?application=axe-puppeteer",
           "selector": ".footer-button",
           "html": "<button type=\"submit\" class=\"footer-button\">Click to Subscribe</button>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3054,7 +2988,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast-enhanced?application=axe-puppeteer",
           "selector": ".toplinks",
           "html": "<a style=\"font-weight:bold\" href=\"https://www.therapservices.net/cookie-policy/\" target=\"_blank\" class=\"toplinks\">Cookie Policy (Click Here)</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -3070,7 +3004,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "a.toplinks",
           "html": "<a style=\"font-weight:bold\" href=\"https://www.therapservices.net/cookie-policy/\" target=\"_blank\" class=\"toplinks\">Cookie Policy (Click Here)</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -3083,10 +3017,10 @@
           "title": "Positive tabindex=\"1\" disrupts natural focus order",
           "description": "Elements with tabindex > 0 override the logical DOM tab order.",
           "fixGuidance": "Use tabindex=\"0\" or reorder DOM elements naturally instead of positive tabindex values.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
           "selector": "#fancybox-close",
           "html": "<a id=\"fancybox-close\" href=\"javascript:;\" title=\"Close\" class=\"fancy-ico\" tabindex=\"1\"><span></span></a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -3099,10 +3033,10 @@
           "title": "Positive tabindex=\"2\" disrupts natural focus order",
           "description": "Elements with tabindex > 0 override the logical DOM tab order.",
           "fixGuidance": "Use tabindex=\"0\" or reorder DOM elements naturally instead of positive tabindex values.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
           "selector": "#fancybox-next",
           "html": "<a id=\"fancybox-next\" href=\"javascript:;\" title=\"Next\" class=\"fancy-ico\" tabindex=\"2\"><span></span></a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -3115,10 +3049,10 @@
           "title": "Positive tabindex=\"3\" disrupts natural focus order",
           "description": "Elements with tabindex > 0 override the logical DOM tab order.",
           "fixGuidance": "Use tabindex=\"0\" or reorder DOM elements naturally instead of positive tabindex values.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
           "selector": "#fancybox-prev",
           "html": "<a id=\"fancybox-prev\" href=\"javascript:;\" title=\"Previous\" class=\"fancy-ico\" tabindex=\"3\"><span></span></a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3198,7 +3132,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": "#who-we-are-heading",
           "html": "<h1 id=\"who-we-are-heading\" data-fontsize=\"40\" style=\"--fontSize: 40; line-height: 1.41;\" data-lineheight=\"56.4px\" class=\"fusion-responsive-typography-calculated\"> Who We Are </h1>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3214,7 +3148,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".who-we-are-text-wrapper > p:nth-child(1)",
           "html": "<p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3230,7 +3164,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": "strong",
           "html": "<strong>the&nbsp;people&nbsp;they&nbsp;support.</strong>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3246,7 +3180,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".who-we-are-text-wrapper > p:nth-child(2)",
           "html": "<p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3262,7 +3196,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".who-we-are-text-wrapper > p:nth-child(3)",
           "html": "<p>Our mission is to provide flexible, user‑friendly software that enhances communication, ensures compliance, and improves outcomes for individuals receiving support.</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3278,7 +3212,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".who-we-are-text-wrapper > p:nth-child(4)",
           "html": "<p>We continue to innovate to address the evolving needs of providers. Whether it is incorporating artificial intelligence to assist agencies or connecting to smart technologies to simplify data collection for providers, we are committed to building technology that makes an impact.</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3294,7 +3228,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": "p:nth-child(5)",
           "html": "<p>This dedication has led us to becoming the national leader in the industry, supporting providers in all 50 states and internationally, while also meeting the diverse needs of 15,000+ providers and 20+ state contracts across the country.</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3310,7 +3244,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".impact-card:nth-child(1) > .impact-card-number",
           "html": "<div class=\"impact-card-number\">15,000+</div>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3326,7 +3260,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".impact-card:nth-child(1) > .impact-card-text",
           "html": "<div class=\"impact-card-text\">Agencies Supported Across<br> All 50&nbsp;States</div>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3342,7 +3276,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".impact-card:nth-child(2) > .impact-card-number",
           "html": "<div class=\"impact-card-number\">20+</div>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3358,7 +3292,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".impact-card:nth-child(2) > .impact-card-text",
           "html": "<div class=\"impact-card-text\">Years of Helping Providers<br> Collect Better&nbsp;Data</div>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3374,7 +3308,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".impact-card:nth-child(3) > .impact-card-number",
           "html": "<div class=\"impact-card-number\">100+</div>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3390,7 +3324,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".impact-card:nth-child(3) > .impact-card-text",
           "html": "<div class=\"impact-card-text\">Team Members with<br> Industry&nbsp;Experience</div>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3406,7 +3340,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".section-title",
           "html": "<h2 class=\"section-title fusion-responsive-typography-calculated\" data-fontsize=\"32\" style=\"--fontSize: 32; line-height: 0.84;\" data-lineheight=\"26.88px\">What Drives Us: Our Core Principles</h2>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3422,7 +3356,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".cta-title",
           "html": "<h2 class=\"cta-title fusion-responsive-typography-calculated\" data-fontsize=\"32\" style=\"--fontSize: 32; line-height: 0.84;\" data-lineheight=\"26.88px\">Ready to Transform the Way Your Agency Delivers Care?</h2>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3438,7 +3372,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(1) > p",
           "html": "<p>Additional Communities<br>We Serve</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3454,7 +3388,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(1) > ul > li:nth-child(1) > a",
           "html": "<a href=\"https://www.therapservices.net/communities/traumatic-brain-injury/\">Brain Injury</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3470,7 +3404,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(1) > ul > li:nth-child(2) > a",
           "html": "<a href=\"https://www.therapservices.net/communities/ltss-software/\">LTSS</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3486,7 +3420,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(1) > ul > li:nth-child(3) > a",
           "html": "<a href=\"https://www.therapservices.net/products/comprehensive-system-for-children-and-family-services/\">Children &amp; Family Services</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3501,8 +3435,8 @@
           "fixGuidance": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(1) > ul > li:nth-child(4) > a",
-          "html": "<a href=\"https://www.therapservices.net/products/criminal-justice/\">Criminal Justice</a>",
-          "viewport": "desktop"
+          "html": "<a href=\"https://www.therapservices.net/communities/criminal-justice/\">Criminal Justice</a>",
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3518,7 +3452,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(1) > ul > li:nth-child(5) > a",
           "html": "<a href=\"https://www.therapservices.net/communities/behavioral-health/\">Behavioral Health</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3534,7 +3468,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(1) > ul > li:nth-child(6) > a",
           "html": "<a href=\"https://www.therapservices.net/communities/mental-health/\">Mental Health</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3550,7 +3484,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(1) > ul > li:nth-child(7) > a",
           "html": "<a href=\"https://www.therapservices.net/communities/substance-use-treatment/\">Substance Use</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3566,7 +3500,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(2) > p",
           "html": "<p>Resources</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3582,7 +3516,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(2) > ul > li:nth-child(1) > a[target=\"_blank\"]",
           "html": "<a href=\"https://help.therapservices.net/s/events\" target=\"_blank\">Conferences/Events</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3598,7 +3532,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(2) > ul > li:nth-child(2) > a[target=\"_blank\"]",
           "html": "<a href=\"https://www.therapservices.net/blog/\" target=\"_blank\"> Therap Blogs</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3614,7 +3548,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(2) > ul > li:nth-child(3) > a",
           "html": "<a href=\"https://www.therapservices.net/partnerships-memberships/\">Partnerships &amp; Memberships</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3630,7 +3564,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(2) > ul > li:nth-child(4) > a",
           "html": "<a href=\"https://help.therapservices.net/s/\">Customer Help &amp; Support</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3646,7 +3580,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(2) > ul > li:nth-child(5) > a",
           "html": "<a href=\"https://www.therapservices.net/pricing/\"> Pricing </a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3662,7 +3596,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(2) > ul > li:nth-child(6) > a",
           "html": "<a href=\"https://www.therapservices.net/security/\"> Security </a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3678,7 +3612,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(2) > ul > li:nth-child(7) > a",
           "html": "<a href=\"https://www.therapservices.net/rfp/\"> RFP </a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3694,7 +3628,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(2) > ul > li:nth-child(8) > a",
           "html": "<a href=\"https://www.therapservices.net/naspo/\"> NASPO </a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3710,7 +3644,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(3) > p",
           "html": "<p>Company</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3726,7 +3660,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(3) > ul > li:nth-child(1) > a",
           "html": "<a href=\"https://www.therapservices.net/about-us/\">About Us</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3742,7 +3676,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(3) > ul > li:nth-child(2) > a",
           "html": "<a href=\"https://www.therapservices.net/jobs/\">Career Opportunities</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3758,7 +3692,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": "li:nth-child(3) > a[href$=\"therapconnect.net/\"]",
           "html": "<a href=\"https://www.therapconnect.net/\">Therap Connect</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3774,7 +3708,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": "li:nth-child(4) > a[href$=\"therapcanada.ca/\"]",
           "html": "<a href=\"https://www.therapcanada.ca/\">Therap Canada</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3790,7 +3724,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": "li:nth-child(5) > a[href$=\"therapglobal.net/\"]",
           "html": "<a href=\"https://www.therapglobal.net/\">Therap Global</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3806,7 +3740,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(4) > p",
           "html": "<p>Policies</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3822,7 +3756,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(4) > ul > li:nth-child(1) > a",
           "html": "<a href=\"https://www.therapservices.net/legal-notice/\">Legal Notice</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3838,7 +3772,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(4) > ul > li:nth-child(2) > a",
           "html": "<a href=\"https://www.therapservices.net/patents/\">Patents</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3854,7 +3788,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(4) > ul > li:nth-child(3) > a",
           "html": "<a href=\"https://www.therapservices.net/privacy-policy/\">Privacy Policy</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3870,7 +3804,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(4) > ul > li:nth-child(4) > a",
           "html": "<a href=\"https://www.therapservices.net/press-releases/\">Press Releases</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3886,7 +3820,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(4) > ul > li:nth-child(5) > a",
           "html": "<a href=\"https://www.therapservices.net/whitepapers/\">White Papers</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3902,7 +3836,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(5) > ul > li:nth-child(1) > a",
           "html": "<a href=\"https://www.therapservices.net/contact/?utm_source=about-us&amp;utm_medium=therap_us_bizsite\">Contact Us</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3918,7 +3852,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": "a[href=\"tel:+1-203-596-7553\"]",
           "html": "<a href=\"tel:+1-203-596-7553\">+1-203-596-7553</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3934,7 +3868,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(5) > ul > li:nth-child(3) > a",
           "html": "<a href=\"https://www.therapservices.net/find-your-therap-rep/\">Find Your Therap Rep</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3950,7 +3884,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-column:nth-child(5) > ul > li:nth-child(4) > a[target=\"_blank\"]",
           "html": "<a href=\"https://help.therapservices.net/s/make-payment\" target=\"_blank\">Make Payment</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3966,7 +3900,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-copywrite",
           "html": "<p class=\"footer-copywrite\">© Therap Services, LLC 2003 - <span> <script>\n                        document.write(new Date().getFullYear());\n                    </script>2026 </span>. All Rights Reserved.</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3982,7 +3916,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-copywrite > span",
           "html": "<span> <script>\n                        document.write(new Date().getFullYear());\n                    </script>2026 </span>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -3998,7 +3932,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-patents",
           "html": "<p class=\"footer-patents\">U.S. Patents #8819785, #8739253, #8281370, #8528056, #8613054, #8615790, #9794257, #10586290, #10622103, #11410759, #11449954, #11475983, #11728016, #11901051, #11915806, #11923053, #11954740, #11954741, #11954742, #12340883</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -4014,7 +3948,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".footer-address",
           "html": "<p class=\"footer-address\">333 Kennedy Drive, Suite R101, Torrington, CT 06790-3060, USA, Phone: 1-203-596-7553</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -4027,10 +3961,26 @@
           "title": "Interactive element lacks visible focus indicator on Tab",
           "description": "Element \"input#footer-email-input\" received keyboard focus without a visible outline or box-shadow.",
           "fixGuidance": "Add a clear :focus-visible outline or box-shadow so keyboard users can track focus.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html",
           "selector": "input#footer-email-input",
           "html": "<input type=\"email\" id=\"footer-email-input\" name=\"email\" placeholder=\"Enter your email address\" class=\"footer-input\" aria-label=\"Email address\" autocomplete=\"email\">",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
+        },
+        {
+          "engine": "axe-core",
+          "ruleId": "color-contrast",
+          "classification": "Alert",
+          "topic": "Color Contrast",
+          "wcagCriterion": "1.4.3",
+          "wcagLevel": "AA",
+          "impact": "serious",
+          "title": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "fixGuidance": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
+          "selector": ".login-btn-link-mobile > .login-btn-holder > .login-link > span",
+          "html": "<span>LOGIN<span class=\"sr-only\"> (opens in a new tab)</span></span>",
+          "viewport": "tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4046,7 +3996,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "div.fusion-privacy-bar.fusion-privacy-bar-bottom",
           "html": "<div class=\"fusion-privacy-bar fusion-privacy-bar-bottom\" style=\"display: block;\"> <div class=\"fusion-privacy-bar-main\"> <span>This website uses cookies that help the website function and allow us to analyse how you interact with it. Learn more about how we us...",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4078,7 +4028,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "span",
           "html": "<span>Menu</span>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4110,7 +4060,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "span.sr-only",
           "html": "<span class=\"sr-only\"> (opens in a new tab)</span>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4142,7 +4092,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "a.auth-link.login-btn-link",
           "html": "<a href=\"https://secure.therapservices.net/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"auth-link login-btn-link login-btn-link-desktop\"> <div class=\"login-btn-holder\"> <div class=\"login-link\"> <span>Secure Login<span class=\"sr-only\"> (opens in a new tab...",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4158,7 +4108,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "a.skip-link.screen-reader-text",
           "html": "<a class=\"skip-link screen-reader-text\" href=\"#content\">Skip to content</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4174,7 +4124,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "#who-we-are-heading",
           "html": "<h1 id=\"who-we-are-heading\" data-fontsize=\"40\" style=\"--fontSize: 40; line-height: 1.41;\" data-lineheight=\"56.4px\" class=\"fusion-responsive-typography-calculated\"> Who We Are </h1>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4190,7 +4140,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "p",
           "html": "<p>For over two decades, Therap has provided comprehensive, electronic documentation solutions designed specifically for human services organizations. We don't just build technology—we build tools so agencies can focus on what matters&nbsp;most: <strong>the&nb...",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4206,7 +4156,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "strong",
           "html": "<strong>the&nbsp;people&nbsp;they&nbsp;support.</strong>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4222,7 +4172,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "div.impact-card-number",
           "html": "<div class=\"impact-card-number\">15,000+</div>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4238,7 +4188,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "div.impact-card-text",
           "html": "<div class=\"impact-card-text\">Agencies Supported Across<br> All 50&nbsp;States</div>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4254,7 +4204,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "h2.section-title.fusion-responsive-typography-calculated",
           "html": "<h2 class=\"section-title fusion-responsive-typography-calculated\" data-fontsize=\"32\" style=\"--fontSize: 32; line-height: 0.84;\" data-lineheight=\"26.88px\">What Drives Us: Our Core Principles</h2>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4270,7 +4220,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "h2.cta-title.fusion-responsive-typography-calculated",
           "html": "<h2 class=\"cta-title fusion-responsive-typography-calculated\" data-fontsize=\"32\" style=\"--fontSize: 32; line-height: 0.84;\" data-lineheight=\"26.88px\">Ready to Transform the Way Your Agency Delivers Care?</h2>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4286,7 +4236,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "button.footer-button",
           "html": "<button type=\"submit\" class=\"footer-button\">Click to Subscribe</button>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet"
         },
         {
           "engine": "HTMLCS",
@@ -4302,7 +4252,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "a",
           "html": "<a href=\"https://www.therapservices.net/communities/traumatic-brain-injury/\">Brain Injury</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4318,7 +4268,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "a",
           "html": "<a href=\"https://help.therapservices.net/s/events\" target=\"_blank\">Conferences/Events</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4334,7 +4284,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "p.footer-copywrite",
           "html": "<p class=\"footer-copywrite\">© Therap Services, LLC 2003 - <span> <script> document.write(new Date().getFullYear()); </script>2026 </span>. All Rights Reserved.</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4350,7 +4300,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "p.footer-patents",
           "html": "<p class=\"footer-patents\">U.S. Patents #8819785, #8739253, #8281370, #8528056, #8613054, #8615790, #9794257, #10586290, #10622103, #11410759, #11449954, #11475983, #11728016, #11901051, #11915806, #11923053, #11954740, #11954741, #11954742, #12340883</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4366,7 +4316,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "p.footer-address",
           "html": "<p class=\"footer-address\">333 Kennedy Drive, Suite R101, Torrington, CT 06790-3060, USA, Phone: 1-203-596-7553</p>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4382,7 +4332,7 @@
           "helpUrl": "https://squizlabs.github.io/HTML_CodeSniffer/Standards/WCAG2/",
           "selector": "a.toplinks",
           "html": "<a style=\"font-weight:bold\" href=\"https://www.therapservices.net/cookie-policy/\" target=\"_blank\" class=\"toplinks\">Cookie Policy (Click Here)</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "HTMLCS",
@@ -4411,10 +4361,10 @@
           "title": "Link opens in new tab without screen-reader warning",
           "description": "Link has target=\"_blank\" without notifying users that it opens in a new window or tab.",
           "fixGuidance": "Include \"(opens in new tab)\" in visible text, sr-only text, or aria-label.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
           "selector": "div.footer-links:nth-of-type(2) > div.footer-column:nth-of-type(2) > ul > li:nth-of-type(1) > a",
           "html": "<a href=\"https://help.therapservices.net/s/events\" target=\"_blank\">Conferences/Events</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -4427,10 +4377,10 @@
           "title": "Link opens in new tab without screen-reader warning",
           "description": "Link has target=\"_blank\" without notifying users that it opens in a new window or tab.",
           "fixGuidance": "Include \"(opens in new tab)\" in visible text, sr-only text, or aria-label.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
           "selector": "div.footer-links:nth-of-type(2) > div.footer-column:nth-of-type(2) > ul > li:nth-of-type(2) > a",
           "html": "<a href=\"https://www.therapservices.net/blog/\" target=\"_blank\"> Therap Blogs</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -4443,10 +4393,10 @@
           "title": "Link opens in new tab without screen-reader warning",
           "description": "Link has target=\"_blank\" without notifying users that it opens in a new window or tab.",
           "fixGuidance": "Include \"(opens in new tab)\" in visible text, sr-only text, or aria-label.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
           "selector": "div.footer-links:nth-of-type(2) > div.footer-column:nth-of-type(5) > ul > li:nth-of-type(4) > a",
           "html": "<a href=\"https://help.therapservices.net/s/make-payment\" target=\"_blank\">Make Payment</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -4459,10 +4409,10 @@
           "title": "Link opens in new tab without screen-reader warning",
           "description": "Link has target=\"_blank\" without notifying users that it opens in a new window or tab.",
           "fixGuidance": "Include \"(opens in new tab)\" in visible text, sr-only text, or aria-label.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
           "selector": "div.footer-column:nth-of-type(5) > ul > li:nth-of-type(5) > div.social-icons > a:nth-of-type(1)",
           "html": "<a href=\"https://www.facebook.com/therapservices\" target=\"_blank\" aria-label=\"Facebook\"><img src=\"https://www.therapservices.net/images/2025-home/facebook-icon-Therap-2025.png\" alt=\"Facebook Icon\"></a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -4475,10 +4425,10 @@
           "title": "Link opens in new tab without screen-reader warning",
           "description": "Link has target=\"_blank\" without notifying users that it opens in a new window or tab.",
           "fixGuidance": "Include \"(opens in new tab)\" in visible text, sr-only text, or aria-label.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
           "selector": "div.footer-column:nth-of-type(5) > ul > li:nth-of-type(5) > div.social-icons > a:nth-of-type(2)",
           "html": "<a href=\"https://www.linkedin.com/company/therap-services-llc/\" target=\"_blank\" aria-label=\"LinkedIn\"><img src=\"https://www.therapservices.net/images/2025-home/linkedIn-icon-Therap-2025.png\" alt=\"LinkedIn Icon\"></a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -4491,10 +4441,10 @@
           "title": "Link opens in new tab without screen-reader warning",
           "description": "Link has target=\"_blank\" without notifying users that it opens in a new window or tab.",
           "fixGuidance": "Include \"(opens in new tab)\" in visible text, sr-only text, or aria-label.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
           "selector": "div.footer-column:nth-of-type(5) > ul > li:nth-of-type(5) > div.social-icons > a:nth-of-type(3)",
           "html": "<a href=\"https://www.youtube.com/user/TherapServices\" target=\"_blank\" aria-label=\"YouTube\"><img src=\"https://www.therapservices.net/images/2025-home/youtube-icon-Therap-2025.png\" alt=\"YouTube Icon\"></a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -4507,10 +4457,10 @@
           "title": "Link opens in new tab without screen-reader warning",
           "description": "Link has target=\"_blank\" without notifying users that it opens in a new window or tab.",
           "fixGuidance": "Include \"(opens in new tab)\" in visible text, sr-only text, or aria-label.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
           "selector": "div.avada-footer-scripts:nth-of-type(2) > div.fusion-privacy-bar.fusion-privacy-bar-bottom > div.fusion-privacy-bar-main > span > a.toplinks",
           "html": "<a style=\"font-weight:bold\" href=\"https://www.therapservices.net/cookie-policy/\" target=\"_blank\" class=\"toplinks\">Cookie Policy (Click Here)</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "Structural",
@@ -4523,7 +4473,7 @@
           "title": "Interactive target smaller than 44×44px (329×29px)",
           "description": "Control meets AA (24px) but is below the WCAG 2.2 Level AAA enhanced target size of 44×44 CSS pixels.",
           "fixGuidance": "Increase touch/click target size or padding to at least 44×44px for Level AAA conformance.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html",
           "selector": "#footer-email-input",
           "html": "<input type=\"email\" id=\"footer-email-input\" name=\"email\" placeholder=\"Enter your email address\" class=\"footer-input\" aria-label=\"Email address\" autocomplete=\"email\">",
           "viewport": "desktop"
@@ -4539,10 +4489,26 @@
           "title": "Interactive target smaller than 44×44px (226×42px)",
           "description": "Control meets AA (24px) but is below the WCAG 2.2 Level AAA enhanced target size of 44×44 CSS pixels.",
           "fixGuidance": "Increase touch/click target size or padding to at least 44×44px for Level AAA conformance.",
-          "helpUrl": "",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html",
           "selector": "div.footer-container > div.footer-top:nth-of-type(1) > div.footer-logo:nth-of-type(1) > form > button.footer-button",
           "html": "<button type=\"submit\" class=\"footer-button\">Click to Subscribe</button>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
+        },
+        {
+          "engine": "Structural",
+          "ruleId": "arc-target-size-aaa",
+          "classification": "Best Practice",
+          "topic": "Links & Buttons",
+          "wcagCriterion": "2.5.5 Target Size (Enhanced) (AAA)",
+          "wcagLevel": "AAA",
+          "impact": "minor",
+          "title": "Interactive target smaller than 44×44px (293×29px)",
+          "description": "Control meets AA (24px) but is below the WCAG 2.2 Level AAA enhanced target size of 44×44 CSS pixels.",
+          "fixGuidance": "Increase touch/click target size or padding to at least 44×44px for Level AAA conformance.",
+          "helpUrl": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html",
+          "selector": "#footer-email-input",
+          "html": "<input type=\"email\" id=\"footer-email-input\" name=\"email\" placeholder=\"Enter your email address\" class=\"footer-input\" aria-label=\"Email address\" autocomplete=\"email\">",
+          "viewport": "tablet"
         },
         {
           "engine": "axe-core",
@@ -4558,7 +4524,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-main-is-top-level?application=axe-puppeteer",
           "selector": "#who-we-are",
           "html": "<main id=\"who-we-are\" role=\"main\" aria-labelledby=\"who-we-are-heading\">",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -4574,7 +4540,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-no-duplicate-main?application=axe-puppeteer",
           "selector": "#main",
           "html": "<main id=\"main\" class=\"clearfix width-100\">",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -4590,7 +4556,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axe-puppeteer",
           "selector": ".menu-left",
           "html": "<div class=\"menu-left\"> <div class=\"logo-container\"> <a href=\"https://www.therapservices.net/\" class=\"logo-link\"> <img src=\"https://www.therapservices.net/images/logo/therap-logo-with-new-tagline-230222-rgb.png\" alt=\"Therap Logo\" class=\"logo\"> </a> </div> </div>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -4606,7 +4572,7 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axe-puppeteer",
           "selector": ".skip-link",
           "html": "<a class=\"skip-link screen-reader-text\" href=\"#content\">Skip to content</a>",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
         },
         {
           "engine": "axe-core",
@@ -4622,9 +4588,26 @@
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axe-puppeteer",
           "selector": ".fusion-privacy-bar",
           "html": "<div class=\"fusion-privacy-bar fusion-privacy-bar-bottom\" style=\"display: block;\">",
-          "viewport": "desktop"
+          "viewport": "desktop + tablet + mobile"
+        },
+        {
+          "engine": "axe-core",
+          "ruleId": "region",
+          "classification": "Best Practice",
+          "topic": "Headings & Landmarks",
+          "wcagCriterion": "best-practice",
+          "wcagLevel": "Best Practice",
+          "impact": "moderate",
+          "title": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "fixGuidance": "Fix any of the following:\n  Some page content is not contained by landmarks",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axe-puppeteer",
+          "selector": ".login-btn-link-mobile",
+          "html": "<a href=\"https://secure.therapservices.net/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"auth-link login-btn-link login-btn-link-mobile\"> <div class=\"login-btn-holder\"> <div class=\"login-link\"> <span>LOGIN<span class=\"sr-only\"> (opens in a new tab)</span></span> </div> </div> </a>",
+          "viewport": "tablet + mobile"
         }
-      ]
+      ],
+      "recrawledAt": "2026-12-09T05:04:50.277Z"
     },
     {
       "url": "https://www.therapservices.net/comprehensive-cloud-solution-for-health-human-services-programs/",
@@ -266615,5 +266598,5 @@
     }
   ],
   "siteName": "therapservices.net",
-  "lastRecrawledAt": "2026-12-08T08:51:55.940Z"
+  "lastRecrawledAt": "2026-12-09T05:04:50.277Z"
 }
