@@ -732,6 +732,7 @@ function getSelectedViewports() {
 async function launchAuditBrowser() {
   return puppeteer.launch({
     headless: true,
+    timeout: 60000,
     args: [
       '--no-sandbox',
       '--disable-setuid-sandbox',

@@ -14,11 +14,11 @@
     "cleanPages": 0,
     "errorPages": 0,
     "totalErrors": 923,
-    "totalAlerts": 11773,
+    "totalAlerts": 11774,
     "totalBestPractices": 2531,
     "totalPasses": 20505,
     "topicTotals": {
-      "Color Contrast": 10785,
+      "Color Contrast": 10786,
       "Images & Media": 296,
       "Headings & Landmarks": 1009,
       "Forms & Inputs": 872,
@@ -28,15 +28,20 @@
       "Document & Meta": 133
     },
     "engineTotals": {
-      "axe-core": 9544,
+      "axe-core": 9545,
       "HTMLCS": 3346,
       "Structural": 2337
     },
     "levelTotals": {
       "A": 919,
-      "AA": 8364,
+      "AA": 8365,
       "AAA": 5087,
       "Best Practice": 857
+    },
+    "errorLevels": {
+      "A": 251,
+      "AA": 74,
+      "AAA": 598
     },
     "recurringSnippets": [
       {
@@ -4581,8 +4586,8 @@
       "viewport": "desktop + tablet + mobile",
       "viewportLabel": "Desktop (1280×800) + Tablet (768×1024) + Mobile (375×812)",
       "httpStatus": 200,
-      "loadTimeMs": 6646,
-      "timestamp": "2026-12-09T05:54:22.085Z",
+      "loadTimeMs": 4290,
+      "timestamp": "2026-12-09T07:50:23.937Z",
       "error": null,
       "counts": {
         "totalIssues": 114,
@@ -6659,7 +6664,8 @@
           "html": "<section class=\"ts-reach-section\" role=\"region\">",
           "viewport": "desktop + tablet + mobile"
         }
-      ]
+      ],
+      "recrawledAt": "2026-12-09T07:50:30.195Z"
     },
     {
       "url": "https://www.therapservices.net/therap-for-providers-overview-video/",
@@ -8154,31 +8160,31 @@
       "viewport": "desktop + tablet + mobile",
       "viewportLabel": "Desktop (1280×800) + Tablet (768×1024) + Mobile (375×812)",
       "httpStatus": 200,
-      "loadTimeMs": 5343,
-      "timestamp": "2026-12-09T05:54:32.557Z",
+      "loadTimeMs": 4349,
+      "timestamp": "2026-12-09T07:50:09.846Z",
       "error": null,
       "counts": {
-        "totalIssues": 148,
+        "totalIssues": 149,
         "errors": 15,
-        "alerts": 115,
+        "alerts": 116,
         "bestPractices": 18,
         "passes": 144,
         "byTopic": {
           "Forms & Inputs": 13,
-          "Color Contrast": 110,
+          "Color Contrast": 111,
           "Images & Media": 2,
           "Headings & Landmarks": 7,
           "Keyboard & Focus": 3,
           "Links & Buttons": 13
         },
         "byEngine": {
-          "axe-core": 103,
+          "axe-core": 104,
           "HTMLCS": 29,
           "Structural": 16
         },
         "byLevel": {
           "A": 16,
-          "AA": 83,
+          "AA": 84,
           "AAA": 44,
           "Best Practice": 5
         }
@@ -10112,6 +10118,22 @@
           "impact": "serious",
           "title": "Elements must meet minimum color contrast ratio thresholds",
           "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "fixGuidance": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
+          "selector": "#tools-heading",
+          "html": "<h2 id=\"tools-heading\" data-fontsize=\"20\" style=\"--fontSize: 20; line-height: 1.5; --minFontSize: 20;\" data-lineheight=\"30px\" class=\"fusion-responsive-typography-calculated\">Flexible Tools for Your Needs</h2>",
+          "viewport": "mobile"
+        },
+        {
+          "engine": "axe-core",
+          "ruleId": "color-contrast",
+          "classification": "Alert",
+          "topic": "Color Contrast",
+          "wcagCriterion": "1.4.3",
+          "wcagLevel": "AA",
+          "impact": "serious",
+          "title": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
           "fixGuidance": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
           "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axe-puppeteer",
           "selector": ".dedicated-support-built-inner > h2[data-fontsize=\"20\"]",
@@ -10854,7 +10876,8 @@
           "html": "<a href=\"https://secure.therapservices.net/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"auth-link login-btn-link login-btn-link-mobile\"> <div class=\"login-btn-holder\"> <div class=\"login-link\"> <span>LOGIN<span class=\"sr-only\"> (opens in a new tab)</span></span> </div> </div> </a>",
           "viewport": "tablet + mobile"
         }
-      ]
+      ],
+      "recrawledAt": "2026-12-09T07:50:16.367Z"
     },
     {
       "url": "https://www.therapservices.net/hear-from-our-users/",
@@ -268230,5 +268253,6 @@
       ]
     }
   ],
-  "siteName": "therapservices.net"
+  "siteName": "therapservices.net",
+  "lastRecrawledAt": "2026-12-09T07:50:30.195Z"
 }
