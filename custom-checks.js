@@ -776,17 +776,22 @@ export async function runCustomChecks(page) {
   // 7. Simulated Tab-Key Walkthrough (up to 25 tabs) for Keyboard Trap & Invisible Focus
   const tabIssues = [];
   try {
-    const visitedSelectors = [];
+    let consecutiveSameCount = 0;
     let invisibleFocusReported = false;
     let trapReported = false;
 
     for (let step = 0; step < 25; step++) {
       await page.keyboard.press('Tab');
       const activeInfo = await page.evaluate(() => {
+        const prevKey = Symbol.for('__arcPrevTabElement');
         const el = document.activeElement;
         if (!el || el === document.body || el === document.documentElement) {
+          window[prevKey] = null;
           return { isBody: true };
         }
+        const sameAsPrevious = el === window[prevKey];
+        window[prevKey] = el;
+
         const style = window.getComputedStyle(el);
         const outlineHidden =
           (style.outlineStyle === 'none' || style.outlineWidth === '0px') &&
@@ -797,17 +802,21 @@ export async function runCustomChecks(page) {
         const rawHtml = el.outerHTML ? el.outerHTML.replace(/\s+/g, ' ').trim() : '';
         return {
           isBody: false,
+          sameAsPrevious,
           selector,
           html: rawHtml.length > 220 ? rawHtml.slice(0, 220) + '...' : rawHtml,
           outlineHidden,
         };
       });
 
-      if (activeInfo.isBody) continue;
+      if (activeInfo.isBody) {
+        consecutiveSameCount = 0;
+        continue;
+      }
 
-      // Detect keyboard trap if same element stays focused across 4 consecutive Tab presses
-      const tail = visitedSelectors.slice(-3);
-      if (!trapReported && tail.length === 3 && tail.every((s) => s === activeInfo.selector)) {
+      // Detect keyboard trap if the exact same DOM element stays focused across 4 consecutive Tab presses
+      consecutiveSameCount = activeInfo.sameAsPrevious ? consecutiveSameCount + 1 : 1;
+      if (!trapReported && consecutiveSameCount >= 4) {
         trapReported = true;
         tabIssues.push({
           engine: 'Structural',
@@ -844,8 +853,6 @@ export async function runCustomChecks(page) {
           html: activeInfo.html,
         });
       }
-
-      visitedSelectors.push(activeInfo.selector);
     }
   } catch {
     // Skip Tab walkthrough if page context navigated or closed
