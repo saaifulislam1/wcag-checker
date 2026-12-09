@@ -615,20 +615,14 @@ function exportCsv() {
 
   const headers = [
     'Page URL',
-    'Page Title',
-    'HTTP Status',
-    'Engine',
     'Classification',
     'WCAG Level',
     'ARC Topic',
     'WCAG Criterion',
-    'Rule ID',
     'Title',
     'Fix Guidance',
     'CSS Selector',
     'HTML Snippet',
-    'Engine Reference',
-    'W3C Reference',
   ];
 
   const rows = [headers.map(csvEscape).join(',')];
@@ -639,17 +633,11 @@ function exportCsv() {
       rows.push(
         [
           page.url,
-          page.title,
-          page.httpStatus ?? '',
-          '',
           page.error ? 'Load Error' : 'Clean',
           '',
           '',
           '',
-          '',
           page.error || 'No issues',
-          '',
-          '',
           '',
           '',
           '',
@@ -664,20 +652,14 @@ function exportCsv() {
       rows.push(
         [
           page.url,
-          page.title,
-          page.httpStatus ?? '',
-          issue.engine,
           issue.classification,
           inferIssueLevel(issue),
           issue.topic,
           issue.wcagCriterion,
-          issue.ruleId,
           issue.title,
           issue.fixGuidance,
           issue.selector,
           issue.html,
-          getIssueReferences(issue).engineDocUrl,
-          getIssueReferences(issue).w3cUrl,
         ]
           .map(csvEscape)
           .join(',')
